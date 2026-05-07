@@ -10,16 +10,31 @@
 
 //load classes and configs
 require_once(dirname(__FILE__) . DIRECTORY_SEPARATOR . 'taxonomousConfig.php');
+require_once(TAX_UTIL_DIR_PATH . DIRECTORY_SEPARATOR . 'tax-db.php');
+require_once(TAX_UTIL_DIR_PATH . DIRECTORY_SEPARATOR . 'tax-ajax.php');
 
+//hooks
 register_activation_hook(__FILE__, 'tax_activate');
 register_deactivation_hook(__FILE__, 'tax_deactivate');
 register_uninstall_hook(__FILE__, 'tax_uninstall');
 
+//actions
+add_action('init', 'tax_init');
 add_action('admin_menu', 'tax_admin_menu');
+add_action('admin_enqueue_scripts', 'tax_enqueue_scripts');     //for front end
+add_action('wp_enqueue_scripts', 'tax_enqueue_scripts');        //for back end
 
+//ajax actions
+add_action('wp_ajax_tax_posts', 'wp_ajax_tax_posts');
+
+/**
+ * @throws Exception
+ */
 function tax_activate()
 {
-    //todo implement initialization
+    if (!tax_activate_db()) {
+        throw new Exception('DB failed to initialize');
+    }
 }
 
 function tax_deactivate()
@@ -27,9 +42,37 @@ function tax_deactivate()
     //todo implement back up request
 }
 
+function tax_init()
+{
+    //todo go through and register each saved post and taxonomy type from the user
+    foreach (get_tax_posts() as $post) {
+        register_post_type($post->name, array(
+                'labels' => array('name' => $post->name . 's', 'singular_name' => $post->name, 'menu_name' => $post->name . 's', 'add_new' => 'Add New ' . $post->name, 'add_new_item' => 'Add New ' . $post->name, 'new_item' => 'New ' . $post->name, 'edit_item' => 'Edit ' . $post->name, 'view_item' => 'View ' . $post->name, 'all_items' => 'All ' . $post->name . 's'),
+                'public' => true,
+                'has_archive' => true,
+                'show_in_rest' => true,
+                'supports' => [((intval($post->title == 1) ? 'title' : '')), ((intval($post->editor == 1) ? 'editor' : '')), ((intval($post->author == 1) ? 'author' : '')),
+                        ((intval($post->thumbnail == 1) ? 'thumbnail' : '')), ((intval($post->excerpt == 1) ? 'excerpt' : '')), ((intval($post->pageAttributes == 1) ? 'page-attributes' : ''))]
+        ));
+    }
+
+    /*
+     * //custom post type
+    register_post_type('Product', PP_POST_TYPE_ARGS);
+
+    //custom taxonomy types
+    register_taxonomy('ProductCategoryOne', 'product', PP_POST_ONE_TAXONOMY_ARGS);
+     */
+}
+
 function tax_uninstall()
 {
     //todo implement clean up
+}
+
+function tax_enqueue_scripts() {
+    wp_enqueue_style('bootstrap-css', TAX_ASSETS_URL . '/style/bootstrap/css/taxonomous-bootstrap.css');
+    wp_enqueue_script('bootstrap-js', TAX_ASSETS_URL . '/style/bootstrap/js/bootstrap.js');
 }
 
 function tax_admin_menu()

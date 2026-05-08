@@ -14,6 +14,7 @@
   };
 
   const getPosts = function () {
+    console.log('Get posts');
     $.get(TAX_AJAX_URL, {
       action: 'tax_posts',
     }, function (response) {
@@ -26,37 +27,40 @@
   }
 
   const buildPostsTable = function (posts) {
+    $postsTable.html("");
+
     $.each(posts, function(index, post){
       //todo make none id or text elements checkboxes allowing for updates
       $postsTable.append('<tr>' +
         '<td>' + post.id + '</td>' +
-        '<td>' + post.name + '</td>' +
-        '<td>' + post.title + '</td>' +
-        '<td>' + post.editor + '</td>' +
-        '<td>' + post.author + '</td>' +
-        '<td>' + post.thumbnail + '</td>' +
-        '<td>' + post.excerpt + '</td>' +
-        '<td>' + post.pageAttributes + '</td>' +
-        '<td><a class="btn btn-danger">Delete</a><a class="btn btn-warning" style="margin-left: 15px;">Copy</a></td>' +
-        '</tr>')
+        '<td><input class="post-edit" id="name-' + post.id +'" type="text" value="' + post.name + '"></td>' +
+        '<td><input class="post-edit" id="title-' + post.id +'" type="checkbox" ' + ((parseInt(post.title) === 1) ? 'checked' : '') + '></td>' +
+        '<td><input class="post-edit" id="editor-' + post.id +'" type="checkbox" ' + ((parseInt(post.editor) === 1) ? 'checked' : '') + '></td>' +
+        '<td><input class="post-edit" id="author-' + post.id +'" type="checkbox" ' + ((parseInt(post.author) === 1) ? 'checked' : '') + '></td>' +
+        '<td><input class="post-edit" id="thumbnail-' + post.id +'" type="checkbox" ' + ((parseInt(post.thumbnail) === 1) ? 'checked' : '') + '></td>' +
+        '<td><input class="post-edit" id="excerpt-' + post.id +'" type="checkbox" ' + ((parseInt(post.excerpt) === 1) ? 'checked' : '') + '></td>' +
+        '<td><input class="post-edit" id="pageAttributes-' + post.id +'" type="checkbox" ' + ((parseInt(post.pageAttributes) === 1) ? 'checked' : '') + '></td>' +
+        '<td><a class="btn btn-danger post-delete">Delete</a><a class="btn btn-warning" style="margin-left: 15px;">Copy</a></td>' +
+        '</tr>');
     });
 
     setEvents();
   }
 
-  const setEvents = function (id) {
-    //set reactionary events for the table only
-  }
+  const setEvents = function () {
+    //edit post (post transfer for registration occurs on back end via PHP)
+    $('.post-edit').on('change', function(e) {
+      $.post(TAX_AJAX_URL, {
+        action: 'tax_posts',
+        data: {
+          'post': e.currentTarget.id.split('-')[1],
+          'item': e.currentTarget.id.split('-')[0],
+          'value': ((e.currentTarget.id.split('-')[0] === 'name') ? e.currentTarget.value :
+            ((e.currentTarget.checked) ? 1 : 0))
+        }
+      });
+    });
 
-  const editPost = function () {
-    //more complicated, requires an unregister, then a register plus transferring posts over
-  }
-
-  const updatePost = function (e) {
-
-  }
-
-  const deletePost = function (id) {
 
   }
 
@@ -70,6 +74,7 @@
       //console.log($postTitle.val());
       if (response.success === true) {
         $postTitle.val('');
+        getPosts();
       } else {
         console.log(response.message);
       }

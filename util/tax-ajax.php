@@ -11,25 +11,47 @@ function wp_ajax_tax_posts():void
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
-            if (!isset($_POST['data']['post-name']) || empty($_POST['data']['post-name'])) {
-                throw new Exception('Missing Required Parameters');
-            }
+            if (!isset($_POST['data']['post-name'])) {
+                if ($_POST['data']['item'] == 'name') {
+                    $oName = $wpdb->get_results("SELECT name FROM " . TAX_DB_PREFIX . TAX_POST_TABLE_NAME . " WHERE id=" . intval($_POST['data']['post']))[0]->name;
+                    //todo fix update and then posts will follow their post types as they change names
+                    var_dump($wpdb->update($wpdb->prefix . 'posts', array(
+                        'post_type' => sanitize_text_field($_POST['data']['value']),
+                    ), array(
+                        'post_type' == $oName,
+                    )));
 
-            $wpdb->insert(TAX_DB_PREFIX . TAX_POST_TABLE_NAME, array(
-                'name' => sanitize_text_field($_POST['data']['post-name']),
-                'title' => 1,
-                'editor' => 1,
-                'author' => 1,
-                'thumbnail' => 1,
-                'excerpt' => 1,
-                'pageAttributes' => 1,
-                'create_date' => date('Y-m-d H:i:s'),
-                'update_date' => date('Y-m-d H:i:s')
-            ));
+                    die();
+                }
+
+                $wpdb->update(TAX_DB_PREFIX . TAX_POST_TABLE_NAME, array(
+                    sanitize_text_field($_POST['data']['item']) => ($_POST['data']['value'] === true ? 1 : sanitize_text_field($_POST['data']['value'])),
+                ), array(
+                    'id' => intval($_POST['data']['post']),
+                ));
+
+                $response->message = 'Custom Post Type Updated!';
+            } else {
+                if (empty($_POST['data']['post-name'])) {
+                    throw new Exception('Missing Required Parameters');
+                }
+                $wpdb->insert(TAX_DB_PREFIX . TAX_POST_TABLE_NAME, array(
+                    'name' => sanitize_text_field($_POST['data']['post-name']),
+                    'title' => 1,
+                    'editor' => 1,
+                    'author' => 1,
+                    'thumbnail' => 1,
+                    'excerpt' => 1,
+                    'pageAttributes' => 1,
+                    'create_date' => date('Y-m-d H:i:s'),
+                    'update_date' => date('Y-m-d H:i:s')
+                ));
+
+                $response->message = 'Custom Post Type Registered!';
+            }
 
             $response->success = true;
             $response->code = 200;
-            $response->message = 'Custom Post Type Registered!';
         } catch (Exception $e) {
             $response->success = false;
             $response->code = $e->getCode();

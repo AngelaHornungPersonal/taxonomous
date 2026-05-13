@@ -14,10 +14,12 @@
   };
 
   const getPosts = function () {
+
     console.log('Get posts');
     $.get(TAX_AJAX_URL, {
       action: 'tax_posts',
     }, function (response) {
+      console.log(response);
       if (response.success === true) {
         buildPostsTable(response.data);
       } else {
@@ -30,8 +32,7 @@
     $postsTable.html("");
 
     $.each(posts, function(index, post){
-      //todo make none id or text elements checkboxes allowing for updates
-      $postsTable.append('<tr>' +
+      $postsTable.append('<tr id="row-' + post.id + '">' +
         '<td>' + post.id + '</td>' +
         '<td><input class="post-edit" id="name-' + post.id +'" type="text" value="' + post.name + '"></td>' +
         '<td><input class="post-edit" id="title-' + post.id +'" type="checkbox" ' + ((parseInt(post.title) === 1) ? 'checked' : '') + '></td>' +
@@ -40,7 +41,7 @@
         '<td><input class="post-edit" id="thumbnail-' + post.id +'" type="checkbox" ' + ((parseInt(post.thumbnail) === 1) ? 'checked' : '') + '></td>' +
         '<td><input class="post-edit" id="excerpt-' + post.id +'" type="checkbox" ' + ((parseInt(post.excerpt) === 1) ? 'checked' : '') + '></td>' +
         '<td><input class="post-edit" id="pageAttributes-' + post.id +'" type="checkbox" ' + ((parseInt(post.pageAttributes) === 1) ? 'checked' : '') + '></td>' +
-        '<td><a class="btn btn-danger post-delete">Delete</a><a class="btn btn-warning" style="margin-left: 15px;">Copy</a></td>' +
+        '<td><a class="btn btn-danger post-delete" id="delete-' + post.id + '">Delete</a><a class="btn btn-warning" style="margin-left: 15px;">Copy</a></td>' +
         '</tr>');
     });
 
@@ -48,20 +49,37 @@
   }
 
   const setEvents = function () {
-    //edit post (post transfer for registration occurs on back end via PHP)
-    $('.post-edit').on('change', function(e) {
-      $.post(TAX_AJAX_URL, {
-        action: 'tax_posts',
-        data: {
-          'post': e.currentTarget.id.split('-')[1],
-          'item': e.currentTarget.id.split('-')[0],
-          'value': ((e.currentTarget.id.split('-')[0] === 'name') ? e.currentTarget.value :
-            ((e.currentTarget.checked) ? 1 : 0))
-        }
-      });
+    //remove prior event listeners
+    $('.post-edit').off('change');
+    $('.post-delete').off('click');
+
+    //reset events
+    $('.post-edit').on('change', editPost);
+    $('.post-delete').on('click', editPost);
+  }
+
+  const editPost = async function (e) {
+    $.post(TAX_AJAX_URL, {
+      action: 'tax_posts',
+      data: {
+        'post': e.currentTarget.id.split('-')[1],
+        'item': e.currentTarget.id.split('-')[0],
+        'value': ((e.currentTarget.id.split('-')[0] === 'name') ? e.currentTarget.value :
+          ((e.currentTarget.checked) ? 1 : 0))
+      }
+    }, function (response) {
+      //todo import & implement toastr
+      if (response.success === true) {
+        console.log(response.message);
+      } else {
+        console.log(response.message);
+      }
     });
 
-
+    //if one was deleted, reload the entire table
+    if (e.currentTarget.id.split('-')[0] === 'delete') {
+      $('#row-' + e.currentTarget.id.split('-')[1]).remove();
+    }
   }
 
   const newPost = function (e) {

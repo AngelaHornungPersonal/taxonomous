@@ -15,11 +15,11 @@
                 type="button" role="tab" aria-controls="Forms Management" aria-selected="false">Forms Management</button>
     </li>
     <li class="nav-item" role="presentation">
-        <button class="nav-link active" id="posts-tab" data-bs-toggle="tab" data-bs-target="#posts"
+        <button class="nav-link" id="posts-tab" data-bs-toggle="tab" data-bs-target="#posts"
                 type="button" role="tab" aria-controls="Posts Management" aria-selected="false">Posts Management</button>
     </li>
     <li class="nav-item" role="presentation">
-        <button class="nav-link" id="taxonomy-tab" data-bs-toggle="tab" data-bs-target="#taxonomy"
+        <button class="nav-link active" id="taxonomy-tab" data-bs-toggle="tab" data-bs-target="#taxonomy"
                 type="button" role="tab" aria-controls="taxonomy Management" aria-selected="false">Taxonomy Management</button>
     </li>
 </ul>
@@ -31,11 +31,11 @@
         <?php include( plugin_dir_path( __FILE__ ) . 'partial/forms/forms.php' ); ?>
         <?php wp_enqueue_script('form-js', TAX_ADMIN_URL . '/partial/forms/forms.js"', array('jquery')); ?>
     </div>
-    <div class="tab-pane fade show active" id="posts" role="tabpanel" aria-labelledby="posts-tab">
+    <div class="tab-pane fade" id="posts" role="tabpanel" aria-labelledby="posts-tab">
         <?php include( plugin_dir_path( __FILE__ ) . 'partial/posts/posts.php' ); ?>
         <?php wp_enqueue_script('posts-js', TAX_ADMIN_URL . '/partial/posts/posts.js', array('jquery')); ?>
     </div>
-    <div class="tab-pane fade" id="taxonomy" role="tabpanel" aria-labelledby="taxonomy-tab">
+    <div class="tab-pane fade show active" id="taxonomy" role="tabpanel" aria-labelledby="taxonomy-tab">
         <?php include( plugin_dir_path( __FILE__ ) . 'partial/taxonomy/taxonomy.php' ); ?>
         <?php wp_enqueue_script('taxonomy-js', TAX_ADMIN_URL . '/partial/taxonomy/taxonomy.js', array('jquery')); ?>
     </div>

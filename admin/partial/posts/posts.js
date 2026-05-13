@@ -14,16 +14,17 @@
   };
 
   const getPosts = function () {
-
-    console.log('Get posts');
     $.get(TAX_AJAX_URL, {
       action: 'tax_posts',
     }, function (response) {
-      console.log(response);
       if (response.success === true) {
+        //shoot warning if not
+        if (response.data.length <= 0) {
+          toastr.warning('No Posts');
+        }
         buildPostsTable(response.data);
       } else {
-        console.log(response.message);
+        toastr.error(response.message);
       }
     })
   }
@@ -41,7 +42,7 @@
         '<td><input class="post-edit" id="thumbnail-' + post.id +'" type="checkbox" ' + ((parseInt(post.thumbnail) === 1) ? 'checked' : '') + '></td>' +
         '<td><input class="post-edit" id="excerpt-' + post.id +'" type="checkbox" ' + ((parseInt(post.excerpt) === 1) ? 'checked' : '') + '></td>' +
         '<td><input class="post-edit" id="pageAttributes-' + post.id +'" type="checkbox" ' + ((parseInt(post.pageAttributes) === 1) ? 'checked' : '') + '></td>' +
-        '<td><a class="btn btn-danger post-delete" id="delete-' + post.id + '">Delete</a><a class="btn btn-warning" style="margin-left: 15px;">Copy</a></td>' +
+        '<td><a class="btn btn-danger post-delete" id="delete-' + post.id + '">Delete</a></td>' +
         '</tr>');
     });
 
@@ -68,11 +69,10 @@
           ((e.currentTarget.checked) ? 1 : 0))
       }
     }, function (response) {
-      //todo import & implement toastr
       if (response.success === true) {
-        console.log(response.message);
+        toastr.success(response.message);
       } else {
-        console.log(response.message);
+        toastr.error(response.message);
       }
     });
 
@@ -89,12 +89,12 @@
       action: 'tax_posts',
       data: $postsForm.serializeObject(),
     }, function (response) {
-      //console.log($postTitle.val());
       if (response.success === true) {
         $postTitle.val('');
+        toastr.success(response.message);
         getPosts();
       } else {
-        console.log(response.message);
+        toastr.error(response.message);
       }
     });
   }

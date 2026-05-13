@@ -26,6 +26,7 @@ add_action('wp_enqueue_scripts', 'tax_enqueue_scripts');        //for back end
 
 //ajax actions
 add_action('wp_ajax_tax_posts', 'wp_ajax_tax_posts');
+add_action('wp_ajax_tax_taxonomy', 'wp_ajax_tax_taxonomy');
 
 /**
  * @throws Exception
@@ -57,9 +58,6 @@ function tax_init()
     }
 
     /*
-     * //custom post type
-    register_post_type('Product', PP_POST_TYPE_ARGS);
-
     //custom taxonomy types
     register_taxonomy('ProductCategoryOne', 'product', PP_POST_ONE_TAXONOMY_ARGS);
      */
@@ -70,19 +68,22 @@ function tax_uninstall()
     //todo implement clean up
 }
 
-function tax_enqueue_scripts() {
+function tax_enqueue_scripts()
+{
     wp_enqueue_style('bootstrap-css', TAX_ASSETS_URL . '/style/bootstrap/css/taxonomous-bootstrap.css');
     wp_enqueue_script('bootstrap-js', TAX_ASSETS_URL . '/style/bootstrap/js/bootstrap.js');
+    wp_enqueue_style('toastr-css', TAX_ASSETS_URL . '/toastr/build/toastr.css'); ?>
+    <?php wp_enqueue_script('toastr-js', TAX_ASSETS_URL . '/toastr/build/toastr.min.js');
 }
 
 function tax_admin_menu()
 {
     add_menu_page(
-        'Taxonomous',
-        'Taxonomous',
-        'manage_options',
-        'taxonomous',
-        'tax_admin_page',
+            'Taxonomous',
+            'Taxonomous',
+            'manage_options',
+            'taxonomous',
+            'tax_admin_page',
     );
 }
 

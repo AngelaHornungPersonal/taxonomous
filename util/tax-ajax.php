@@ -1,10 +1,6 @@
 <?php
 
-/**
- * @return false|string
- *
- */
-function wp_ajax_tax_posts():void
+function wp_ajax_tax_posts(): void
 {
     global $wpdb;
     $response = new stdClass();
@@ -14,12 +10,10 @@ function wp_ajax_tax_posts():void
             if ($_POST['data']['item'] != 'delete') {
                 if (!isset($_POST['data']['post-name'])) {
                     if ($_POST['data']['item'] == 'name') {
-                        $oName = $wpdb->get_results("SELECT name FROM " . TAX_DB_PREFIX . TAX_POST_TABLE_NAME . " WHERE id=" . intval($_POST['data']['post']))[0]->name;
-
                         $wpdb->update($wpdb->prefix . 'posts', array(
                             'post_type' => sanitize_text_field($_POST['data']['value']),
                         ),
-                            array('post_type' => $oName)
+                            array('post_type' => $wpdb->get_results("SELECT name FROM " . TAX_DB_PREFIX . TAX_POST_TABLE_NAME . " WHERE id=" . intval($_POST['data']['post']))[0]->name)
                         );
                     }
 
@@ -49,6 +43,7 @@ function wp_ajax_tax_posts():void
                     $response->message = 'Custom Post Type Registered!';
                 }
             } else {
+                //todo determine if to delete for clean db or keep for easier experience on user
                 $pName = $wpdb->get_results("SELECT name FROM " . TAX_DB_PREFIX . TAX_POST_TABLE_NAME . " WHERE id=" . intval($_POST['data']['post']))[0]->name;
 
                 if (!post_type_exists($pName)) {
@@ -56,8 +51,6 @@ function wp_ajax_tax_posts():void
                 }
 
                 unregister_post_type($pName);
-                $wpdb->delete($wpdb->prefix . 'posts', array('post_type' => $pName));
-                $wpdb->delete(TAX_DB_PREFIX . TAX_POST_TABLE_NAME, array('name' => $pName));
 
                 $response->message = 'Custom Post Type & Posts Deleted!';
             }
@@ -77,7 +70,7 @@ function wp_ajax_tax_posts():void
             $response->code = 200;
             $response->data = $posts;
             $response->message = 'Post Types Acquired';
-        }catch (Exception $e) {
+        } catch (Exception $e) {
             $response->success = false;
             $response->code = $e->getCode();
             $response->message = $e->getMessage();
@@ -91,85 +84,99 @@ function wp_ajax_tax_posts():void
     wp_send_json($response);
 }
 
-/**
- * @return false|string
- * @throws Exception
- */
 function wp_ajax_tax_taxonomy()
 {
     global $wpdb;
     $response = new stdClass();
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-        if (!isset($_POST['taxonomy_id'])) {
-            //new taxonomy
-            try {
-                if (!isset($_POST['taxonomy_name']) || !isset($_POST['taxonomy_type'])) {
-                    throw new Exception('Missing Required Parameters');
-                }
+        try {
+            if ($_POST['data']['item'] != 'delete') {
+                if (!isset($_POST['data']['taxonomy-name'])) {
+                    if ($_POST['data']['item'] == 'name') {
+                        //update taxonomy types to maintain data parody when updating names
+                        $wpdb->update($wpdb->prefix . 'term_taxonomy', array(
+                            'taxonomy' => sanitize_text_field($_POST['data']['value'])
+                        ), array(
+                            'taxonomy' => $wpdb->get_results(TAX_DB_PREFIX . TAX_TAXONOMY_TABLE_NAME . " WHERE id=" . intval($_POST['data']['taxonomy']))[0]->name
+                        ));
 
-                $tName = sanitize_text_field($_POST['taxonomy_name']);
-                $tType = sanitize_text_field($_POST['taxonomy_type']);  //type is the post_type its associated with
-                register_taxonomy($tName, $tType, array(
-                    'labels' => array('name' => $tName . 's', 'singular_name' => $tName, 'menu_name' => $tName . 's', 'add_new' => 'Add New ' . $tName, 'add_new_item' => 'Add New ' . $tName, 'new_item' => 'New ' . $tName, 'edit_item' => 'Edit ' . $tName, 'view_item' => 'View ' . $tName, 'all_items' => 'All ' . $tName . 's'),
-                    'hierarchical' => true,
-                    'rewrite' => array('slug' => $tName),
-                    'show_in_rest' => true,
-                ));
+                        $wpdb->update(TAX_DB_PREFIX . TAX_TAXONOMY_TABLE_NAME, array(
+                            'name' => sanitize_text_field($_POST['data']['value']),
+                            'slug' => sanitize_title($_POST['data']['value'])
+                        ), array(
+                            'id' => intval($_POST['data']['taxonomy']),
+                        ));
+                    } else {
+                        $wpdb->update(TAX_DB_PREFIX . TAX_TAXONOMY_TABLE_NAME, array(
+                            $_POST['data']['item'] => $_POST['data']['value']
+                        ), array(
+                            'id' => intval($_POST['data']['taxonomy']),
+                        ));
+
+                        //todo put in taxonomy relationship update method
+                    }
+
+                    $response->message = 'Custom Taxonomy Updated!';
+                } else {
+                    if ($_POST['data']['taxonomy-nane'] === null || $_POST['data']['taxonomy-name'] == '') {
+                        throw new Exception('Missing Required Parameters');
+                    }
+
+                    $wpdb->insert(TAX_DB_PREFIX . TAX_TAXONOMY_TABLE_NAME, array(
+                        'name' => sanitize_text_field($_POST['data']['taxonomy-name']),
+                        'hierarchical' => ($_POST['data']['hierarchical'] === true ? 1 : 0),
+                        'slug' => sanitize_title($_POST['data']['taxonomy-name']),
+                        'created' => date('Y-m-d H:i:s'),
+                        'update_date' => date('Y-m-d H:i:s')
+                    ));
+
+                    $response->message = 'Custom Taxonomy Registered!';
+                }
 
                 $response->success = true;
                 $response->code = 200;
-                $response->message = 'Custom Taxonomy Registered!';
-            } catch (Exception $e) {
-                $response->success = false;
-                $response->code = $e->getCode();
-                $response->message = $e->getMessage();
-            }
-        } else {
-            //existing taxonomy
-            try {
-                if (!isset($_POST['name']) || !isset($_POST['value']) || !isset($_POST['type'])) {
-                    throw new Exception('Missing Required Parameters');
+            } else {
+                //delete taxonomy
+                $tName = $wpdb->get_results("SELECT name FROM " . TAX_DB_PREFIX . TAX_TAXONOMY_TABLE_NAME . " WHERE id=" . intval($_POST['data']['taxonomy']))[0]->name;
+
+                if (!post_type_exists($tName)) {
+                    throw new \Exception('Post Type Not Found');
                 }
 
-                if ($_POST['type'] === 'delete') {
-                    //delete all terms of this taxonomy type and then unregister the taxonomy
-                    //todo create a delete action hook to remove all taxonomy data of specified type
-
-                    //name in delete is name of taxonomy, otherwise is name of value
-                    unregister_taxonomy(sanitize_text_field($_POST['name']));
-                } else {
-                    //update the taxonomy type
-                }
-
-            } catch (\Exception $e) {
-                $response->success = false;
-                $response->code = $e->getCode();
-                $response->message = $e->getMessage();
+                unregister_post_type($tName);
             }
+        } catch (\Exception $e) {
+            $response->success = false;
+            $response->code = $e->getCode();
+            $response->message = $e->getMessage();
         }
     } elseif ($_SERVER['REQUEST_METHOD'] === 'GET') {
         try {
-
+            $taxonomies = $wpdb->get_results("SELECT * FROM " . TAX_DB_PREFIX . TAX_TAXONOMY_TABLE_NAME);
 
             $response->success = true;
             $response->code = 200;
-            $response->message = 'Custom Taxonomy Unregistered!';
+            $response->message = 'Custom Taxonomies Acquired!';
+            $response->data = $taxonomies;
         } catch (Exception $e) {
+            die('error');
+
             $response->success = false;
             $response->code = $e->getCode();
             $response->message = $e->getMessage();
         }
     }
 
-    return wp_json_encode($response);
+    return wp_send_json($response);
 }
 
 /* non ajax functions */
 /**
  * @throws Exception
  */
-function get_tax_posts() {
+function get_tax_posts()
+{
     global $wpdb;
 
     try {

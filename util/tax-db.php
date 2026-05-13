@@ -7,7 +7,7 @@ function tax_activate_db()
     try {
         $charset_collate = $wpdb->get_charset_collate();
 
-        $itemTables = "CREATE TABLE tax_" . TAX_POST_TABLE_NAME . "(
+        $itemTables = "CREATE TABLE " . TAX_DB_PREFIX . TAX_POST_TABLE_NAME . "(
         id int(9) NOT NULL AUTO_INCREMENT,
         name varchar(255) DEFAULT '' NOT NULL,
         title tinyint(1) NOT NULL DEFAULT '0',
@@ -16,6 +16,24 @@ function tax_activate_db()
         thumbnail tinyint(1) NOT NULL DEFAULT '0',
         excerpt tinyint(1) NOT NULL DEFAULT '0',
         pageAttributes tinyint(1) NOT NULL DEFAULT '0',
+        create_date datetime DEFAULT '0000-00-00 00:00:00' NOT NULL,
+        update_date datetime DEFAULT '0000-00-00 00:00:00' NOT NULL,
+        PRIMARY KEY (id)) $charset_collate;";
+
+        $itemTables .= "CREATE TABLE " . TAX_DB_PREFIX . TAX_TAXONOMY_TABLE_NAME . "(
+        id int(9) NOT NULL AUTO_INCREMENT,
+        name varchar(255) DEFAULT '' NOT NULL,
+        hierarchical tinyint(1) NOT NULL DEFAULT '0',
+        slug varchar(255) DEFAULT '' NOT NULL,
+        create_date datetime DEFAULT '0000-00-00 00:00:00' NOT NULL,
+        update_date datetime DEFAULT '0000-00-00 00:00:00' NOT NULL,
+        PRIMARY KEY (id)) $charset_collate;";
+
+        $itemTables .= "CREATE TABLE " . TAX_DB_PREFIX . TAX_TAXONOMY_RELATIONSHIP_TABLE_NAME . "(
+        id int(9) NOT NULL AUTO_INCREMENT,
+        taxonomy_id int(9) NOT NULL,
+        post_type_id int(9) NOT NULL,
+        active tinyint(1) NOT NULL DEFAULT '0',
         create_date datetime DEFAULT '0000-00-00 00:00:00' NOT NULL,
         update_date datetime DEFAULT '0000-00-00 00:00:00' NOT NULL,
         PRIMARY KEY (id)) $charset_collate;";

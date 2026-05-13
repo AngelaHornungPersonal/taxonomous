@@ -27,3 +27,4 @@ define('TAX_PLUGIN_PREFIX', 'tax');
 define('TAX_DB_PREFIX', 'tax_');
 define('TAX_POST_TABLE_NAME', 'custom_posts');
 define('TAX_TAXONOMY_TABLE_NAME', 'custom_taxonomies');
+define('TAX_TAXONOMY_RELATIONSHIP_TABLE_NAME', 'custom_taxonomies_relationships');

@@ -27,6 +27,7 @@ add_action('wp_enqueue_scripts', 'tax_enqueue_scripts');        //for back end
 //ajax actions
 add_action('wp_ajax_tax_posts', 'wp_ajax_tax_posts');
 add_action('wp_ajax_tax_taxonomy', 'wp_ajax_tax_taxonomy');
+add_action('wp_ajax_tax_relationships', 'wp_ajax_tax_relationships');
 
 /**
  * @throws Exception
@@ -57,10 +58,14 @@ function tax_init()
         ));
     }
 
-    /*
-    //custom taxonomy types
-    register_taxonomy('ProductCategoryOne', 'product', PP_POST_ONE_TAXONOMY_ARGS);
-     */
+    foreach (get_tax_taxonomies() as $tax) {
+        register_taxonomy($tax->name, get_tax_taxonomy_post_types($tax->id), array(
+                'labels' => array('name' => $tax->name, 'singular_name' => $tax->name, 'menu_name' => $tax->name, 'add_new' => 'Add New ' . $tax->name, 'add_new_item' => 'Add New ' . $tax->name, 'new_item' => 'New ' . $tax->name, 'edit_item' => 'Edit ' . $tax->name, 'view_item' => 'View ' . $tax->name, 'all_items' => 'All ' . $tax->name),
+                'hierarchical' => true,
+                'rewrite' => array('slug' => $tax->name),
+                'show_in_rest' => true,
+        ));
+    }
 }
 
 function tax_uninstall()
@@ -70,10 +75,16 @@ function tax_uninstall()
 
 function tax_enqueue_scripts()
 {
+    /* bootstrap */
     wp_enqueue_style('bootstrap-css', TAX_ASSETS_URL . '/style/bootstrap/css/taxonomous-bootstrap.css');
     wp_enqueue_script('bootstrap-js', TAX_ASSETS_URL . '/style/bootstrap/js/bootstrap.js');
-    wp_enqueue_style('toastr-css', TAX_ASSETS_URL . '/toastr/build/toastr.css'); ?>
-    <?php wp_enqueue_script('toastr-js', TAX_ASSETS_URL . '/toastr/build/toastr.min.js');
+
+    /* toastr */
+    wp_enqueue_style('toastr-css', TAX_ASSETS_URL . '/toastr/build/toastr.css');
+    wp_enqueue_script('toastr-js', TAX_ASSETS_URL . '/toastr/build/toastr.min.js');
+
+    /* multi-select */
+    wp_enqueue_script('multiselect-js', TAX_ASSETS_URL . '/multi-select-dropdown/select-checklist.js');
 }
 
 function tax_admin_menu()

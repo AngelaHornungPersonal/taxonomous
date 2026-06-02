@@ -1,6 +1,6 @@
 (function ($){
   const pageInit = function() {
-    console.log('admin page loaded');
+    //console.log('admin page loaded');
   }
 
   $(document).ready(function(){

@@ -5,8 +5,8 @@
   TAX_AJAX_URL = '<?php echo esc_url(admin_url('admin-ajax.php', 'relative')); ?>';
 </script>
 <h3>Taxonomy Management</h3>
-<p>Taxonomies are custom categories you can assign to one or more post types. If you have a post type wine, then you might have a taxonomy type country associated with your wine posts.
-That way users can filter your wine posts by country. </p>
+<p>Taxonomies are custom categories you can assign to one or more post types. For example, your custom post type events may need a location taxonomy.
+So might your venue custom post type. These two can share and use the same location taxonomy and data.</p>
 <div class="row">
     <form id="taxonomy-form">
         <div class="form-group">
@@ -28,6 +28,7 @@ That way users can filter your wine posts by country. </p>
             <th>Actions</th>
         </tr>
         </thead>
-        <tbody id="taxonomyTable"></tbody>
+        <tbody id="taxonomyTable">
+        </tbody>
     </table>
 </div>

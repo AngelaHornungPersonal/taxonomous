@@ -16,6 +16,7 @@ function tax_activate_db()
         thumbnail tinyint(1) NOT NULL DEFAULT '0',
         excerpt tinyint(1) NOT NULL DEFAULT '0',
         pageAttributes tinyint(1) NOT NULL DEFAULT '0',
+        active tinyint(1) NOT NULL DEFAULT '0',
         create_date datetime DEFAULT '0000-00-00 00:00:00' NOT NULL,
         update_date datetime DEFAULT '0000-00-00 00:00:00' NOT NULL,
         PRIMARY KEY (id)) $charset_collate;";
@@ -33,7 +34,7 @@ function tax_activate_db()
         id int(9) NOT NULL AUTO_INCREMENT,
         taxonomy_id int(9) NOT NULL,
         post_type_id int(9) NOT NULL,
-        active tinyint(1) NOT NULL DEFAULT '0',
+        associated tinyint(1) NOT NULL DEFAULT '0',
         create_date datetime DEFAULT '0000-00-00 00:00:00' NOT NULL,
         update_date datetime DEFAULT '0000-00-00 00:00:00' NOT NULL,
         PRIMARY KEY (id)) $charset_collate;";

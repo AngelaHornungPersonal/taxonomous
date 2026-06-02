@@ -1,6 +1,6 @@
 (function ($) {
   let $taxonomyTable, $taxonomyForm, $taxonomySubmit, $taxonomyName;
-  let options = "";
+  let options = '';
 
   const pageInit = function () {
     //init variables
@@ -11,28 +11,8 @@
 
     //actions
     $taxonomySubmit.on('click', newTaxonomy);
-    getPosts();
-  };
-
-  const getPosts = function () {
-    $.get(TAX_AJAX_URL, {
-      action: 'tax_posts'
-    }, function (response) {
-      if (response.success === true){
-        if (response.data.length <= 0) {
-          toastr.warning('No Custom Post Types');
-        }
-
-        $.each(response.data, function (index, post) {
-          options += '<li><input type="checkbox" type="checkbox"/> ' + post.name + '</li>';
-        })
-      } else {
-        toastr.error(response.message);
-      }
-    });
-
     getTaxonomies();
-  }
+  };
 
   const getTaxonomies = function () {
     $.get(TAX_AJAX_URL, {
@@ -47,44 +27,97 @@
         toastr.error(response.message);
       }
     });
-  }
+  };
 
   const buildTaxonomyTable = function (taxonomies) {
-    $taxonomyTable.html("");
+    $taxonomyTable.html('');
 
     $.each(taxonomies, function (i, taxonomy) {
-      $taxonomyTable.append('<tr id="row-' + taxonomy.id + '">' +
-        '<td>' + taxonomy.id + '</td>' +
-        '<td><input class="tax-edit" type="text" id="taxonomy-' + taxonomy.id + '" name="taxonomy-' + taxonomy.id + '" value="' + taxonomy.name + '"></td>' +
-        '<td><div id="list1" class="dropdown-check-list" tabindex="100"><span class="anchor"><ul class="items">' + options + '</ul></span></div></td>' +
-        '<td><input class="tax-edit" type="checkbox" id="hier-' + taxonomy.id + '" ' +
-        'name="hier-' + taxonomy.id + '" ' + ((taxonomy.hierarhical === 1) ? 'checked':'') + '></td>' +
-        '<td><a class="btn btn-danger tax-delete" id="delete-' + taxonomy.id + '">Delete</a></td>' +
-        '</tr>');
-    });
+      //get relationships & build options
+      $.get(TAX_AJAX_URL, {
+        action: 'tax_relationships',
+        data: {
+          'taxonomy_id': taxonomy.id
+        }
+      }, function (response) {
+        if (response.success === true) {
+          options = '';
+          $.each(response.data, function (i, option) {
+            console.log(option);
+            options += '<option value="' + option.id + '" ' + ((parseInt(option.associated) === 1) ? 'selected' : '') + '>' + option.name + '</option>';
+          });
 
-    setEvents();
-  }
+          //build table
+          $taxonomyTable.append('<tr id="row-' + taxonomy.id + '">' +
+            '<td>' + taxonomy.id + '</td>' +
+            '<td><input class="tax-edit" type="text" id="name-' + taxonomy.id + '" name="name-' + taxonomy.id + '" value="' + taxonomy.name + '"></td>' +
+            '<td><select id="select-' + taxonomy.id + '" class="form-select tax-select" multiple>' + options + '</select></td>' +
+            '<td><input class="tax-edit" type="checkbox" id="hierarchical-' + taxonomy.id + '" ' +
+            'name="hierarchical-' + taxonomy.id + '" ' + ((parseInt(taxonomy.hierarchical) === 1) ? 'checked' : '') + '></td>' +
+            '<td><a class="btn btn-danger tax-delete" id="delete-' + taxonomy.id + '">Delete</a></td>' +
+            '</tr>');
+
+          setEvents();
+        } else {
+          toastr.error(response.message);
+        }
+      });
+    });
+  };
 
   const setEvents = function () {
     $('.tax-edit').off('change');
     $('.tax-delete').off('click');
+    $('.tax-select').off('change');
 
     $('.tax-edit').on('change', editTaxonomy);
     $('.tax-delete').on('click', editTaxonomy);
-  }
+    $('.tax-select').on('change', editPost);
+  };
 
   const editTaxonomy = function (e) {
     $.post(TAX_AJAX_URL, {
       action: 'tax_taxonomy',
       data: {
-        'taxonomy': e.currentTarget.split('-')[1],
-        'item': e.currentTarget.split('-')[0],
+        'taxonomy': e.currentTarget.id.split('-')[1],
+        'item': e.currentTarget.id.split('-')[0],
         'value': ((e.currentTarget.id.split('-')[0] === 'name') ? e.currentTarget.value :
           ((e.currentTarget.checked) ? 1 : 0))
       }
-    })
-  }
+    }, function (response) {
+      if (response.success === true) {
+        toastr.success(response.message);
+      } else {
+        toastr.error(response.message);
+      }
+    });
+  };
+
+  const editPost = function (e) {
+    console.log(e);
+
+    let rels = [];
+    console.log(e.currentTarget.id.split('-')[1]);
+
+    $.each(e.currentTarget.childNodes, function (key, option) {
+      rels.push([e.currentTarget.id.split('-')[1], option.value, ((option.selected === true) ? 1 : 0)]);
+    });
+
+    console.log(rels);
+
+    $.post(TAX_AJAX_URL, {
+      action: 'tax_relationships',
+      data: {
+        'relationships': rels
+      }
+    }, function (response) {
+      if (response.success === true) {
+        toastr.success(response.message);
+      } else {
+        toastr.error(response.message);
+      }
+    });
+  };
 
   const newTaxonomy = function (e) {
     e.preventDefault();
@@ -101,7 +134,7 @@
         toastr.error(response.message);
       }
     });
-  }
+  };
 
   // secret sauce method, thanks Paul Colella
   jQuery.fn.serializeObject = function () {

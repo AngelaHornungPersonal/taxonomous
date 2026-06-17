@@ -110,7 +110,31 @@ function tax_admin_page()
     <?php
 }
 
+/* Shortcode */
+add_shortcode('taxonomous', 'tax_shortcode');
 function tax_shortcode($atts)
 {
-
+    /*
+     * Post = 0, show all post types and filter by them
+     * Taxonomy = 0, show all taxonomy types associated with set post type and filter by them
+     * How do we allow for multiple taxonomy definitions (aka all wines of a certain region & appellation)
+     */
+    if (sizeOf($atts) < 3) {
+        ?>
+            <div class="alert-danger" role="alert">
+                Incorrect Parameter Count, Recheck Shortcode
+            </div>
+            <?php
+    } else {
+        $style = $atts[0];
+        unset($atts[0]);
+        ?>
+        <div class="wrap">
+            <div class="taxonomy-wrapper">
+                <?php include(TAX_SHORTCODE_DIR_PATH . DIRECTORY_SEPARATOR . 'shortcode.php'); ?>
+                <?php wp_enqueue_script('shortcode-js', TAX_SHORTCODE_URL . '/shortcode.js', array('jquery')); ?>
+            </div>
+        </div>
+        <?php
+    }
 }

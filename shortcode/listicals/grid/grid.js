@@ -1,6 +1,5 @@
 (function ($) {
   let $formGroup, $bodyGroup;
-  let postTypes, taxTypes;
 
   const init = function () {
     $formGroup = $('#form-group');
@@ -18,7 +17,6 @@
         'postId': ATTS.split(',')[0]
       }
     }, function (response) {
-      console.log(response);
       if (response.success === true) {
         postTypeInit(response.data);
       } else {
@@ -28,21 +26,24 @@
   };
 
   const postTypeInit = function (data) {
-    postTypes = data;
+    //clear contents
+    $('#post-type-select').empty();
+    $formGroup.append('<select id="post-type-select" ' + ((data.length <= 1) ? 'hidden' : '') + '>' +
+      '<option class=\'placeholder\' value="0" selected>Select A Post Type</option></select>');
 
-    $.each(postTypes, function (i, pType) {
-      if (i === 0) {
-        $formGroup.append('<select id=\'post-type-select\' ' + ((postTypes.length <= 1) ? 'hidden' : '') + '><option class=\'placeholder\' selected>Select A Post Type</option></select>');
-      }
-
-      $('#post-type-select').append('<option value="' + pType.id + '">' + pType.name + '</option>');
+    //set contents
+    $.each(data, function (i, pType) {
+      $('#post-type-select').append('<option value="' + pType.name + '">' + pType.name + '</option>');
     });
 
-    $('#post-type-select').on('change', getPosts);
-    //todo if there is only one post type, then how do we force a select change with the post type id?
+    $('#post-type-select').off('change').on('change', getPosts);
+    if (data.length === 1) {
+      $('#post-type-select option[value="' + data[0].name + '"]').attr('selected', 'selected');
+      $('#post-type-select').trigger('change');
+    }
   };
 
-  /** Taxonomy Types Management **/
+  /** Taxonomy Management **/
   const getTaxonomyTypes = function () {
     $.get(TAX_AJAX_URL, {
       action: 'tax_taxonomy',
@@ -51,40 +52,40 @@
       }
     }, function (response) {
       if (response.success === true) {
-        taxTypeInit(response.data);
+        $.each(response.data, function (i, tType) {
+          getTaxonomies(tType);
+        });
       } else {
         toastr.error(response.message);
       }
     });
   };
 
-  const taxTypeInit = function (data) {
-    taxTypes = data;
+  const getTaxonomies = function (tType) {
+    console.log(tType.name);
 
-    $.each(taxTypes, function (i, tType) {
-      if (i === 0) {
-        $formGroup.append('<select id=\'tax-type-select\' ' + ((taxTypes.length <= 1) ? 'hidden' : '') + '><option selected>Select A Taxonomy Type</option></select>');
-      }
-
-      $('#tax-type-select').append('<option value="' + tType.id + '">' + tType.name + '</option>');
-    });
-
-    $('#tax-type-select').on('change', getTaxonomies);
-
-    //todo if there is only one taxonomy type, then how do we force a select change with the taxonomy type id?
-  };
-
-  const getTaxonomies = function () {
-    console.log(taxTypes);
     $.get(TAX_AJAX_URL, {
-      action: 'tax_taxonomies',
-      data: {}
+      action: 'tax_taxonomy',
+      data: {
+        'isTax': true,
+        'taxType': tType.name
+      }
     }, function (response) {
       if (response.success === true) {
+        $formGroup.append('<select id="tax-select-' + tType.id + '" ' + ((response.data.length <= 1) ? 'hidden' : '') + ' class="tax-select">' +
+          '<option class="placeholder" value="0" selected>Select A Taxonomy</option></select>');
+
         $.each(response.data, function (i, tax) {
-          console.log(tax);
-          //append taxonomy drop down if there is one
+          $('#tax-select-' + tType.id).append('<option value="' + tax.term_id + '">' + tax.name + '</option>');
         });
+
+        $('#tax-select-' + tType.id).off('change').on('change', getPosts);
+        if (response.data.length === 1) {
+          $('#tax-select-' + tType.id + ' option[value=' + response.data[0].term_id + ']').attr('selected', 'selected');
+          $('#tax-select-' + tType.id).trigger('change');
+        }
+      } else {
+        toastr.error(response.message);
       }
     });
   };
@@ -94,8 +95,11 @@
     $.get(TAX_AJAX_URL, {
       action: 'tax_posts',
       data: {
-        postType: $('#post-type-select').val(),
-        tax: $('#taxonomy-select').val()
+        isPost: true,
+        taxonomyId: $('.tax-select').map(function() {
+          return $(this).val();
+        }).get(),
+        postType: $('#post-type-select').find(":selected").val(),
       }
     }, function (response) {
       if (response.success === true) {
@@ -107,11 +111,15 @@
   };
 
   const buildPosts = function (posts) {
-    $.each(posts, function (i, post) {
-      $bodyGroup.append('<div class="col-md3">' +
-        '<p>' + post.name + '</p>' +
-        '</div>');
-    });
+    if (posts.length < 1) {
+      $bodyGroup.append("No posts found.");
+    } else {
+      $.each(posts, function (i, post) {
+        $bodyGroup.append('<div class="col-md3">' +
+          '<p>' + post.name + '</p>' +
+          '</div>');
+      });
+    }
   }
 
   $(document).ready(init);

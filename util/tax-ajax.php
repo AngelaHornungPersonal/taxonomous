@@ -96,6 +96,19 @@ function wp_ajax_tax_posts(): void
             } else {
                 //todo implement grabbing actual posts
                 //post can have an infinite number of taxonomy associations, so all associations must scale except for post type
+                if (!isset($_GET['data']['postType'])) {
+                    throw new Exception('Bad Post Type');
+                } else {
+                    if (!isset($_GET['data']['taxononmyId'])) {
+                        $posts = $wpdb->get_results("SELECT * FROM " . $wpdb->prefix . "posts WHERE post_type = " . $_GET['data']['postType']);
+                    } else {
+                        foreach($_GET['data']['taxononmyId'] as $taxId) {
+                            foreach($wpdb->get_results("SELECT * FROM " . $wpdb->prefix . "term_relationships WHERE term_taxonomy_id = " . $taxId->id) as $relationship) {
+                                //todo implement manner to ensure a post has all necessary associations before returning
+                            }
+                        }
+                    }
+                }
             }
 
             $response->success = true;
@@ -207,7 +220,16 @@ function wp_ajax_tax_taxonomy(): void
                 }
             } else {
                 //grab taxonomies
-                //todo implement grabbing taxonomies
+                if (!isset($_GET['data']['taxId'])) {
+                    if (!isset($_GET['data']['taxType'])) {
+                        $taxonomies = $wpdb->get_results("SELECT * FROM " . $wpdb->prefix . "terms");
+                    } else {
+                        $taxonomies = $wpdb->get_results("SELECT * FROM " . $wpdb->prefix . "term_taxonomy" . " RIGHT JOIN " . $wpdb->prefix . "terms" .
+                            " ON " . $wpdb->prefix . "term_taxonomy.term_id=" . $wpdb->prefix . "terms.term_id" . " WHERE " . $wpdb->prefix . "term_taxonomy.taxonomy=\"" . $_GET['data']['taxType'] . "\"");
+                    }
+                } else {
+                    $taxonomies = $wpdb->get_results("SELECT * FROM " . $wpdb->prefix . "terms" . " WHERE id=" . intval($_GET['data']['taxId']));
+                }
             }
 
             $response->success = true;

@@ -6,7 +6,7 @@
     $bodyGroup = $('#body-group');
 
     getPostTypes();
-    getTaxonomyTypes();
+    getPosts();
   };
 
   /** Post Types Management **/
@@ -41,6 +41,8 @@
       $('#post-type-select option[value="' + data[0].name + '"]').attr('selected', 'selected');
       $('#post-type-select').trigger('change');
     }
+
+    getTaxonomyTypes();
   };
 
   /** Taxonomy Management **/
@@ -62,8 +64,6 @@
   };
 
   const getTaxonomies = function (tType) {
-    console.log(tType.name);
-
     $.get(TAX_AJAX_URL, {
       action: 'tax_taxonomy',
       data: {
@@ -90,19 +90,20 @@
     });
   };
 
-  /** Post Management **/
+  /** Post Building Management **/
   const getPosts = function () {
     $.get(TAX_AJAX_URL, {
       action: 'tax_posts',
       data: {
         isPost: true,
         taxonomyId: $('.tax-select').map(function() {
-          return $(this).val();
+          return (($(this).val() !== '0') ? $(this).val():null);
         }).get(),
         postType: $('#post-type-select').find(":selected").val(),
       }
     }, function (response) {
       if (response.success === true) {
+        console.log(response.data);
         buildPosts(response.data);
       } else {
         toastr.error(response.message);

@@ -83,6 +83,8 @@ function wp_ajax_tax_posts(): void
         }
     } elseif ($_SERVER['REQUEST_METHOD'] === 'GET') {
         try {
+            //todo implement ordering logic
+            $posts = [];
             if (!isset($_GET['data']['isPost'])) {
                 //grab post types
                 if (!isset($_GET['data']['active']) && !isset($_GET['data']['postId']) || intval($_GET['data']['postId']) === 0) {
@@ -94,22 +96,27 @@ function wp_ajax_tax_posts(): void
                     $posts = $wpdb->get_results("SELECT * FROM " . TAX_DB_PREFIX . TAX_POST_TABLE_NAME . $conditional);
                 }
             } else {
-                //todo implement grabbing actual posts
-                //post can have an infinite number of taxonomy associations, so all associations must scale except for post type
-                if (!isset($_GET['data']['postType'])) {
-                    throw new Exception('Bad Post Type');
+                if (!isset($_GET['data']['taxonomyId'])) {
+                    $selection = 'ID';
+                    $conditional = (isset($_GET['data']['postType']) && $_GET['data']['postType'] !== '0') ? "posts WHERE post_type = \"" . $_GET['data']['postType'] . "\"" : "posts";
                 } else {
-                    if (!isset($_GET['data']['taxononmyId'])) {
-                        $posts = $wpdb->get_results("SELECT * FROM " . $wpdb->prefix . "posts WHERE post_type = " . $_GET['data']['postType']);
-                    } else {
-                        foreach($_GET['data']['taxononmyId'] as $taxId) {
-                            foreach($wpdb->get_results("SELECT * FROM " . $wpdb->prefix . "term_relationships WHERE term_taxonomy_id = " . $taxId->id) as $relationship) {
-                                //todo implement manner to ensure a post has all necessary associations before returning
-                            }
-                        }
-                    }
+                    $selection = 'object_id';
+                    $conditional = "term_relationships WHERE term_taxonomy_id IN (" . implode(',', $_GET['data']['taxonomyId']) . ")" . " GROUP BY object_id HAVING COUNT(object_id) >= " . sizeOf($_GET['data']['taxonomyId']);
+                }
+
+                $ids = $wpdb->get_results("SELECT " . $selection . " FROM " . $wpdb->prefix . $conditional);
+
+                foreach ($ids as $i => $id) {
+                    $value = ((!isset($_GET['data']['taxonomyId'])) ? intval($id->ID) : intval($id->object_id));
+                    $thumbnail = $wpdb->get_results("SELECT guid FROM " . $wpdb->prefix . "postmeta LEFT JOIN " . $wpdb->prefix . "posts ON post_id=ID WHERE post_id=" . $value . " AND meta_key='_thumbnail_id'");
+
+                    array_push($posts, $wpdb->get_results("SELECT * FROM " . $wpdb->prefix . "posts" .
+                        (($_GET['data']['postType'] !== '0' && $_GET['data']['postType'] !== null ? " WHERE ID = " . $value . " AND post_type = \"" . $_GET['data']['postType'] . "\""
+                            : " WHERE ID = " . $value))),
+                    $thumbnail);
                 }
             }
+
 
             $response->success = true;
             $response->code = 200;

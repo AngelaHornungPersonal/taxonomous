@@ -72,8 +72,8 @@
       }
     }, function (response) {
       if (response.success === true) {
-        $formGroup.append('<select id="tax-select-' + tType.id + '" ' + ((response.data.length <= 1) ? 'hidden' : '') + ' class="tax-select">' +
-          '<option class="placeholder" value="0" selected>Select A Taxonomy</option></select>');
+        $formGroup.append('<div class="col-md-3" style="margin-top: 25px;"><select id="tax-select-' + tType.id + '" ' + ((response.data.length <= 1) ? 'hidden' : '') + ' class="tax-select">' +
+          '<option class="placeholder" value="0" selected>Select A Taxonomy</option></select></div>');
 
         $.each(response.data, function (i, tax) {
           $('#tax-select-' + tType.id).append('<option value="' + tax.term_id + '">' + tax.name + '</option>');
@@ -103,7 +103,6 @@
       }
     }, function (response) {
       if (response.success === true) {
-        console.log(response.data);
         buildPosts(response.data);
       } else {
         toastr.error(response.message);
@@ -112,13 +111,22 @@
   };
 
   const buildPosts = function (posts) {
+    $bodyGroup.empty();
     if (posts.length < 1) {
       $bodyGroup.append("No posts found.");
     } else {
       $.each(posts, function (i, post) {
-        $bodyGroup.append('<div class="col-md3">' +
-          '<p>' + post.name + '</p>' +
-          '</div>');
+        if (post[1].length >= 1) {
+          console.log(post[0][0]);
+          $bodyGroup.append(
+            '<div class="col-md-3" style="margin-top: 25px;">' +
+            '<div style="text-align: center;">' +
+            '<a href="' + post[0][0].guid + '"><img src="' + post[1][0].guid + '" alt="..." style="height: 300px;"></a>' +
+            '</div>' +
+            '</br><a href="' + post[0][0].guid + '" style="color: black;"><h3 style="color: black; text-align: center;">' + post[0][0].post_title + '</h3></a>' +
+            '</div>'
+          );
+        }
       });
     }
   }

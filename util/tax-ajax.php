@@ -106,14 +106,15 @@ function wp_ajax_tax_posts(): void
 
                 $ids = $wpdb->get_results("SELECT " . $selection . " FROM " . $wpdb->prefix . $conditional);
 
-                foreach ($ids as $i => $id) {
+                foreach ($ids as $id) {
                     $value = ((!isset($_GET['data']['taxonomyId'])) ? intval($id->ID) : intval($id->object_id));
-                    $thumbnail = $wpdb->get_results("SELECT guid FROM " . $wpdb->prefix . "postmeta LEFT JOIN " . $wpdb->prefix . "posts ON post_id=ID WHERE post_id=" . $value . " AND meta_key='_thumbnail_id'");
-
-                    array_push($posts, $wpdb->get_results("SELECT * FROM " . $wpdb->prefix . "posts" .
+                    $post = $wpdb->get_results("SELECT * FROM " . $wpdb->prefix . "posts" .
                         (($_GET['data']['postType'] !== '0' && $_GET['data']['postType'] !== null ? " WHERE ID = " . $value . " AND post_type = \"" . $_GET['data']['postType'] . "\""
-                            : " WHERE ID = " . $value))),
-                    $thumbnail);
+                            : " WHERE ID = " . $value)));
+                    $thumbnail = $wpdb->get_results("SELECT p.guid FROM " . $wpdb->prefix . "posts p INNER JOIN " . $wpdb->prefix .
+                        "postmeta pm ON p.ID = pm.meta_value WHERE pm.post_id = " . $value . " AND pm.meta_key='_thumbnail_id'");
+
+                    array_push($posts, array($post, $thumbnail));
                 }
             }
 

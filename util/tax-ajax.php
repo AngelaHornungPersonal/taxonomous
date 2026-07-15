@@ -65,9 +65,7 @@ function wp_ajax_tax_posts(): void
 
                 $pName = $wpdb->get_results("SELECT name FROM " . TAX_DB_PREFIX . TAX_POST_TABLE_NAME . " WHERE id=" . intval($_POST['data']['post']))[0]->name;
 
-                if (!post_type_exists($pName)) {
-                    throw new \Exception('Post Type Not Found');
-                } else {
+                if (post_type_exists($pName)) {
                     unregister_post_type($pName);
                 }
 
@@ -87,7 +85,7 @@ function wp_ajax_tax_posts(): void
             $posts = [];
             if (!isset($_GET['data']['isPost'])) {
                 //grab post types
-                if (!isset($_GET['data']['active']) && !isset($_GET['data']['postId']) || intval($_GET['data']['postId']) === 0) {
+                if (!isset($_GET['data']['active']) && !isset($_GET['data']['postId'])) {
                     $posts = $wpdb->get_results("SELECT * FROM " . TAX_DB_PREFIX . TAX_POST_TABLE_NAME);
                 } else {
                     $conditional = ((isset($_GET['data']['active']) ? " WHERE active=" . intval($_GET['data']['active']) .
@@ -147,7 +145,7 @@ function wp_ajax_tax_taxonomy(): void
             if (!isset($_POST['data']['item'])) {
                 //unset data->item means a new taxonomy form submission
                 if (empty($_POST['data']['taxonomy-name']) || in_array($_POST['data']['taxonomy-name'], get_taxonomies())) {
-                    throw new Exception('Bad Name, Already Exists');
+                    throw new Exception('Bad Name');
                 }
 
                 $wpdb->insert(TAX_DB_PREFIX . TAX_TAXONOMY_TABLE_NAME, array(
@@ -163,7 +161,7 @@ function wp_ajax_tax_taxonomy(): void
                     $wpdb->insert(TAX_DB_PREFIX . TAX_TAXONOMY_RELATIONSHIP_TABLE_NAME, array(
                         'taxonomy_id' => $taxonomyId,
                         'post_type_id' => intval($post->id),
-                        'active' => 0,
+                        'associated' => 0,
                         'create_date' => date('Y-m-d H:i:s'),
                         'update_date' => date('Y-m-d H:i:s')
                     ));
@@ -191,11 +189,11 @@ function wp_ajax_tax_taxonomy(): void
                         //delete taxonomy
                         $tName = $wpdb->get_results("SELECT name FROM " . TAX_DB_PREFIX . TAX_TAXONOMY_TABLE_NAME . " WHERE id=" . intval($_POST['data']['taxonomy']))[0]->name;
 
-                        if (!post_type_exists($tName)) {
-                            throw new \Exception('Post Type Not Found');
+                        if (!taxonomy_exists($tName)) {
+                            throw new \Exception('Taxonomy Not Found');
                         }
 
-                        unregister_post_type($tName);
+                        unregister_taxonomy($tName);
                     } else {
                         //update non-name taxonomy attribute
                         $wpdb->update(TAX_DB_PREFIX . TAX_TAXONOMY_TABLE_NAME, array(
@@ -217,14 +215,16 @@ function wp_ajax_tax_taxonomy(): void
     } elseif ($_SERVER['REQUEST_METHOD'] === 'GET') {
         try {
             if (!isset($_GET['data']['isTax'])) {
-                //grab taxonomy types
-                if (!isset($_GET['data']['active']) && !isset($_GET['data']['taxId']) || intval($_GET['data']['taxId']) === 0) {
-                    $taxonomies = $wpdb->get_results("SELECT * FROM " . TAX_DB_PREFIX . TAX_TAXONOMY_TABLE_NAME);
+                //grab taxonomy types postId, taxId
+                if (!isset($_GET['data']['postId']) || intval($_GET['data']['postId']) === 0) {
+                    //we're grabbing everything for the admin panel
+                    $taxonomies = $wpdb->get_results("SELECT * FROM " . TAX_DB_PREFIX . TAX_TAXONOMY_TABLE_NAME .
+                        ((isset($_GET['data']['taxId']) && intval($_GET['data']['taxId']) !==0) ? " WHERE id=" . intval($_GET['data']['taxId']) : ''));
                 } else {
-                    $conditional = ((isset($_GET['data']['active']) ? " WHERE active=" . intval($_GET['data']['active']) .
-                        ((isset($_GET['data']['taxId'])) ? " AND id=" . intval($_GET['data']['taxId']) : "") :
-                        ((isset($_GET['data']['taxId'])) ? " WHERE id=" . intval($_GET['data']['taxId']) : "")));
-                    $taxonomies = $wpdb->get_results("SELECT * FROM " . TAX_DB_PREFIX . TAX_TAXONOMY_TABLE_NAME . $conditional);
+                    //we're grabbing by postId
+                    $taxonomies = $wpdb->get_results("SELECT * FROM " . TAX_DB_PREFIX . TAX_TAXONOMY_RELATIONSHIP_TABLE_NAME .
+                        " r INNER JOIN " . TAX_DB_PREFIX . TAX_TAXONOMY_TABLE_NAME . " t ON r.taxonomy_id=t.id WHERE r.associated=1" .
+                        ((isset($_GET['data']['taxId']) && intval($_GET['data']['taxId']) !==0) ? " AND id=" . intval($_GET['data']['taxId']) : ''));
                 }
             } else {
                 //grab taxonomies

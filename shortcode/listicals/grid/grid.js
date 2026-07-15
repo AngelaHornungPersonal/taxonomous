@@ -50,10 +50,12 @@
     $.get(TAX_AJAX_URL, {
       action: 'tax_taxonomy',
       data: {
-        'taxId': ATTS.split(',')[1]
+        'taxId': ATTS.split(',')[1],
+        'postId': ATTS.split(',')[0]
       }
     }, function (response) {
       if (response.success === true) {
+        console.log(response.data);
         $.each(response.data, function (i, tType) {
           getTaxonomies(tType);
         });
@@ -117,7 +119,6 @@
     } else {
       $.each(posts, function (i, post) {
         if (post[1].length >= 1) {
-          console.log(post[0][0]);
           $bodyGroup.append(
             '<div class="col-md-3" style="margin-top: 25px;">' +
             '<div style="text-align: center;">' +

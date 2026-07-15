@@ -16,6 +16,9 @@
   const getPosts = function () {
     $.get(TAX_AJAX_URL, {
       action: 'tax_posts',
+      data: {
+        'active': 1
+      }
     }, function (response) {
       if (response.success === true) {
         //shoot warning if not

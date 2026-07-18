@@ -81,19 +81,15 @@ function wp_ajax_tax_posts(): void
         }
     } elseif ($_SERVER['REQUEST_METHOD'] === 'GET') {
         try {
-            //todo implement ordering logic
             $posts = [];
             if (!isset($_GET['data']['isPost'])) {
                 //grab post types
-                if (!isset($_GET['data']['active']) && !isset($_GET['data']['postId'])) {
-                    $posts = $wpdb->get_results("SELECT * FROM " . TAX_DB_PREFIX . TAX_POST_TABLE_NAME);
-                } else {
-                    $conditional = ((isset($_GET['data']['active']) ? " WHERE active=" . intval($_GET['data']['active']) .
-                        ((isset($_GET['data']['postId'])) ? " AND id=" . intval($_GET['data']['postId']) : "") :
-                        ((isset($_GET['data']['postId'])) ? " WHERE id=" . intval($_GET['data']['postId']) : "")));
-                    $posts = $wpdb->get_results("SELECT * FROM " . TAX_DB_PREFIX . TAX_POST_TABLE_NAME . $conditional);
-                }
+                $conditional = ((isset($_GET['data']['active']) ? " WHERE active=" . intval($_GET['data']['active']) .
+                    ((isset($_GET['data']['postId']) && intval($_GET['data']['postId']) !== 0) ? " AND id=" . intval($_GET['data']['postId']) : "") :
+                    ((isset($_GET['data']['postId']) && intval($_GET['data']['postId']) !== 0) ? " WHERE id=" . intval($_GET['data']['postId']) : "")));
+                $posts = $wpdb->get_results("SELECT * FROM " . TAX_DB_PREFIX . TAX_POST_TABLE_NAME . $conditional);
             } else {
+                //grab post ids
                 if (!isset($_GET['data']['taxonomyId'])) {
                     $selection = 'ID';
                     $conditional = (isset($_GET['data']['postType']) && $_GET['data']['postType'] !== '0') ? "posts WHERE post_type = \"" . $_GET['data']['postType'] . "\"" : "posts";
@@ -105,6 +101,7 @@ function wp_ajax_tax_posts(): void
                 $ids = $wpdb->get_results("SELECT " . $selection . " FROM " . $wpdb->prefix . $conditional);
 
                 foreach ($ids as $id) {
+                    //todo implement ordering logic
                     $value = ((!isset($_GET['data']['taxonomyId'])) ? intval($id->ID) : intval($id->object_id));
                     $post = $wpdb->get_results("SELECT * FROM " . $wpdb->prefix . "posts" .
                         (($_GET['data']['postType'] !== '0' && $_GET['data']['postType'] !== null ? " WHERE ID = " . $value . " AND post_type = \"" . $_GET['data']['postType'] . "\""
@@ -112,7 +109,9 @@ function wp_ajax_tax_posts(): void
                     $thumbnail = $wpdb->get_results("SELECT p.guid FROM " . $wpdb->prefix . "posts p INNER JOIN " . $wpdb->prefix .
                         "postmeta pm ON p.ID = pm.meta_value WHERE pm.post_id = " . $value . " AND pm.meta_key='_thumbnail_id'");
 
-                    array_push($posts, array($post, $thumbnail));
+                    if ($wpdb->get_results("SELECT active FROM " . TAX_DB_PREFIX . TAX_POST_TABLE_NAME . " WHERE name=\"" . $post[0]->post_type . "\"")[0]->active == 1) {
+                        array_push($posts, array($post, $thumbnail));
+                    }
                 }
             }
 
@@ -152,6 +151,7 @@ function wp_ajax_tax_taxonomy(): void
                     'name' => sanitize_text_field($_POST['data']['taxonomy-name']),
                     'hierarchical' => 1,
                     'slug' => sanitize_title($_POST['data']['taxonomy-name']),
+                    'active' => 1,
                     'create_date' => date('Y-m-d H:i:s'),
                     'update_date' => date('Y-m-d H:i:s')
                 ));
@@ -203,6 +203,8 @@ function wp_ajax_tax_taxonomy(): void
                         ));
                     }
                 }
+
+                $response->message = 'Custom Taxonomy Updated!';
             }
 
             $response->success = true;
@@ -219,12 +221,12 @@ function wp_ajax_tax_taxonomy(): void
                 if (!isset($_GET['data']['postId']) || intval($_GET['data']['postId']) === 0) {
                     //we're grabbing everything for the admin panel
                     $taxonomies = $wpdb->get_results("SELECT * FROM " . TAX_DB_PREFIX . TAX_TAXONOMY_TABLE_NAME .
-                        ((isset($_GET['data']['taxId']) && intval($_GET['data']['taxId']) !==0) ? " WHERE id=" . intval($_GET['data']['taxId']) : ''));
+                        ((isset($_GET['data']['taxId']) && intval($_GET['data']['taxId']) !== 0) ? " WHERE id=" . intval($_GET['data']['taxId']) : ''));
                 } else {
                     //we're grabbing by postId
                     $taxonomies = $wpdb->get_results("SELECT * FROM " . TAX_DB_PREFIX . TAX_TAXONOMY_RELATIONSHIP_TABLE_NAME .
-                        " r INNER JOIN " . TAX_DB_PREFIX . TAX_TAXONOMY_TABLE_NAME . " t ON r.taxonomy_id=t.id WHERE r.associated=1" .
-                        ((isset($_GET['data']['taxId']) && intval($_GET['data']['taxId']) !==0) ? " AND id=" . intval($_GET['data']['taxId']) : ''));
+                        " r INNER JOIN " . TAX_DB_PREFIX . TAX_TAXONOMY_TABLE_NAME . " t ON r.taxonomy_id=t.id WHERE post_type_id=" . intval($_GET['data']['postId']) . " AND r.associated=1 AND t.active=1" .
+                        ((isset($_GET['data']['taxId']) && intval($_GET['data']['taxId']) !== 0) ? " AND taxonomy_id=" . intval($_GET['data']['taxId']) : ''));
                 }
             } else {
                 //grab taxonomies
@@ -354,7 +356,7 @@ function get_tax_taxonomies()
     global $wpdb;
 
     try {
-        return $wpdb->get_results("SELECT * FROM " . TAX_DB_PREFIX . TAX_TAXONOMY_TABLE_NAME);
+        return $wpdb->get_results("SELECT * FROM " . TAX_DB_PREFIX . TAX_TAXONOMY_TABLE_NAME . " WHERE active=1");
     } catch (\Exception $e) {
         throw new Exception($e->getMessage());
     }
@@ -367,9 +369,9 @@ function get_tax_taxonomy_post_types(int $id)
     try {
         $data = [];
 
-        foreach ($wpdb->get_results("SELECT name FROM " . TAX_DB_PREFIX . TAX_TAXONOMY_RELATIONSHIP_TABLE_NAME . " RIGHT JOIN " . TAX_DB_PREFIX . TAX_POST_TABLE_NAME . " on " .
-            TAX_DB_PREFIX . TAX_TAXONOMY_RELATIONSHIP_TABLE_NAME . ".post_type_id = " . TAX_DB_PREFIX . TAX_POST_TABLE_NAME . ".ID WHERE " . TAX_DB_PREFIX . TAX_TAXONOMY_RELATIONSHIP_TABLE_NAME . ".taxonomy_id = " . $id) as $post) {
-            array_push($data, $post->name);
+        foreach($wpdb->get_results("SELECT name FROM " . TAX_DB_PREFIX . TAX_TAXONOMY_RELATIONSHIP_TABLE_NAME . " RIGHT JOIN " . TAX_DB_PREFIX . TAX_POST_TABLE_NAME . " on " .
+        TAX_DB_PREFIX . TAX_TAXONOMY_RELATIONSHIP_TABLE_NAME . ".post_type_id = " . TAX_DB_PREFIX . TAX_POST_TABLE_NAME . ".ID WHERE " . TAX_DB_PREFIX . TAX_TAXONOMY_RELATIONSHIP_TABLE_NAME . ".taxonomy_id = " . $id . " AND associated=1") as $post) {
+            array_push($data, mb_strtolower($post->name));
         }
 
         return $data;

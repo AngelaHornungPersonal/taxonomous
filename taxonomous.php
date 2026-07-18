@@ -115,16 +115,16 @@ add_shortcode('taxonomous', 'tax_shortcode');
 function tax_shortcode($atts)
 {
     /*
-     * Post = 0, show all post types and filter by them
-     * Taxonomy = 0, show all taxonomy types associated with set post type and filter by them
-     * How do we allow for multiple taxonomy definitions (aka all wines of a certain region & appellation)
+     * 0 -> style, 1 -> post id, 2 -> taxonomy id, 3 -> dark mode
+     * remove 1 on key in js due to removal & implode in shortcode.php
+     * 0 for ids means everything
      */
     if (sizeOf($atts) < 3) {
         ?>
-            <div class="alert-danger" role="alert">
-                Incorrect Parameter Count, Recheck Shortcode
-            </div>
-            <?php
+        <div class="alert-danger" role="alert">
+            Incorrect Parameter Count, Recheck Shortcode
+        </div>
+        <?php
     } else {
         $style = $atts[0];
         unset($atts[0]);

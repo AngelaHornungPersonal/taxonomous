@@ -54,7 +54,7 @@
             '<td><select id="select-' + taxonomy.id + '" class="form-select tax-select" multiple>' + options + '</select></td>' +
             '<td><input class="tax-edit" type="checkbox" id="hierarchical-' + taxonomy.id + '" ' +
             'name="hierarchical-' + taxonomy.id + '" ' + ((parseInt(taxonomy.hierarchical) === 1) ? 'checked' : '') + '></td>' +
-            '<td><a class="btn btn-danger tax-delete" id="delete-' + taxonomy.id + '">Delete</a></td>' +
+            '<td><input class="tax-edit" type="checkbox" id="active-' + taxonomy.id + '" name="active-' + taxonomy.id + '" ' + ((parseInt(taxonomy.active) === 1) ? 'checked' : '') + '></td>' +
             '</tr>');
 
           setEvents();

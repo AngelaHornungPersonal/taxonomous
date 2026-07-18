@@ -25,7 +25,7 @@ So might your venue custom post type. These two can share and use the same locat
             <th>Name</th>
             <th>Post(s)</th>
             <th>Hierarchical</th>
-            <th>Actions</th>
+            <th>Active</th>
         </tr>
         </thead>
         <tbody id="taxonomyTable">

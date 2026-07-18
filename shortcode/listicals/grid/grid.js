@@ -6,7 +6,6 @@
     $bodyGroup = $('#body-group');
 
     getPostTypes();
-    getPosts();
   };
 
   /** Post Types Management **/
@@ -14,7 +13,7 @@
     $.get(TAX_AJAX_URL, {
       action: 'tax_posts',
       data: {
-        'postId': ATTS.split(',')[0]
+        'postId': ATTS.split(',')[0],
       }
     }, function (response) {
       if (response.success === true) {
@@ -42,6 +41,7 @@
       $('#post-type-select').trigger('change');
     }
 
+    getPosts();
     getTaxonomyTypes();
   };
 
@@ -74,8 +74,13 @@
       }
     }, function (response) {
       if (response.success === true) {
-        $formGroup.append('<div class="col-md-3" style="margin-top: 25px;"><select id="tax-select-' + tType.id + '" ' + ((response.data.length <= 1) ? 'hidden' : '') + ' class="tax-select">' +
-          '<option class="placeholder" value="0" selected>Select A Taxonomy</option></select></div>');
+        if (response.data.length > 1) {
+          console.log(ATTS);
+          console.log(ATTS.split(',')[2]);
+          $formGroup.append('<div class="col-md-3" style="margin-top: 25px;"><select id="tax-select-' + tType.id + '" ' +
+            'class="tax-select" style="' + ((parseInt(ATTS.split(',')[2]) !== 0) ? 'color: white; border-color: white;':'') + '">' +
+            '<option class="placeholder" value="0" selected>Select ' + tType.name + '</option></select></div>');
+        }
 
         $.each(response.data, function (i, tax) {
           $('#tax-select-' + tType.id).append('<option value="' + tax.term_id + '">' + tax.name + '</option>');
@@ -122,9 +127,11 @@
           $bodyGroup.append(
             '<div class="col-md-3" style="margin-top: 25px;">' +
             '<div style="text-align: center;">' +
-            '<a href="' + post[0][0].guid + '"><img src="' + post[1][0].guid + '" alt="..." style="height: 300px;"></a>' +
+            '<a href="' + post[0][0].guid + '"><img src="' + post[1][0].guid + '" alt="..." style="height: 300px; border-radius: 15px;"></a>' +
             '</div>' +
-            '</br><a href="' + post[0][0].guid + '" style="color: black;"><h3 style="color: black; text-align: center;">' + post[0][0].post_title + '</h3></a>' +
+            '</br><a href="' + post[0][0].guid + '" style="' + ((parseInt(ATTS.split(',')[2]) !== 0) ?
+              'color: white;':'color: black;') + '"><h3 style="' + ((parseInt(ATTS.split(',')[2]) !== 0) ?
+              'color: white;':'color: black;') + ' text-align: center;">' + post[0][0].post_title + '</h3></a>' +
             '</div>'
           );
         }

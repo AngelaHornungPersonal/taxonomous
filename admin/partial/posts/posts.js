@@ -16,9 +16,6 @@
   const getPosts = function () {
     $.get(TAX_AJAX_URL, {
       action: 'tax_posts',
-      data: {
-        'active': 1
-      }
     }, function (response) {
       if (response.success === true) {
         //shoot warning if not
@@ -45,7 +42,7 @@
         '<td><input class="post-edit" id="thumbnail-' + post.id +'" type="checkbox" ' + ((parseInt(post.thumbnail) === 1) ? 'checked' : '') + '></td>' +
         '<td><input class="post-edit" id="excerpt-' + post.id +'" type="checkbox" ' + ((parseInt(post.excerpt) === 1) ? 'checked' : '') + '></td>' +
         '<td><input class="post-edit" id="pageAttributes-' + post.id +'" type="checkbox" ' + ((parseInt(post.pageAttributes) === 1) ? 'checked' : '') + '></td>' +
-        '<td><a class="btn btn-danger post-delete" id="delete-' + post.id + '">Delete</a></td>' +
+        '<td><input class="post-edit" id="active-' + post.id +'" type="checkbox" ' + ((parseInt(post.active) === 1) ? 'checked' : '') + '></td>' +
         '</tr>');
     });
 

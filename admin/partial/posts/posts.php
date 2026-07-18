@@ -28,7 +28,7 @@
                 <th>Thumbnail</th>
                 <th>Excerpt</th>
                 <th>Page Attributes</th>
-                <th>Actions</th>
+                <th>Active</th>
             </tr>
         </thead>
         <tbody id="postsTable"></tbody>

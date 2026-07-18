@@ -26,6 +26,7 @@ function tax_activate_db()
         name varchar(255) DEFAULT '' NOT NULL,
         hierarchical tinyint(1) NOT NULL DEFAULT '0',
         slug varchar(255) DEFAULT '' NOT NULL,
+        active tinyint(1) NOT NULL DEFAULT '0',
         create_date datetime DEFAULT '0000-00-00 00:00:00' NOT NULL,
         update_date datetime DEFAULT '0000-00-00 00:00:00' NOT NULL,
         PRIMARY KEY (id)) $charset_collate;";

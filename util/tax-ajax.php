@@ -41,17 +41,9 @@ function wp_ajax_tax_posts(): void
                         'create_date' => date('Y-m-d H:i:s'),
                         'update_date' => date('Y-m-d H:i:s')
                     ));
-                    $postId = $wpdb->insert_id;
 
-                    foreach ($wpdb->get_results("SELECT * FROM " . TAX_DB_PREFIX . TAX_TAXONOMY_TABLE_NAME) as $taxonomy) {
-                        $wpdb->insert(TAX_DB_PREFIX . TAX_TAXONOMY_RELATIONSHIP_TABLE_NAME, array(
-                            'taxonomy_id' => intval($taxonomy->id),
-                            'post_type_id' => $postId,
-                            'active' => 0,
-                            'create_date' => date('Y-m-d H:i:s'),
-                            'update_date' => date('Y-m-d H:i:s')
-                        ));
-                    }
+                    //update relationships table
+                    updateRelationships();
 
                     $response->message = 'Custom Post Type Registered!';
                 }
@@ -155,17 +147,9 @@ function wp_ajax_tax_taxonomy(): void
                     'create_date' => date('Y-m-d H:i:s'),
                     'update_date' => date('Y-m-d H:i:s')
                 ));
-                $taxonomyId = $wpdb->insert_id;
 
-                foreach ($wpdb->get_results("SELECT * FROM " . TAX_DB_PREFIX . TAX_POST_TABLE_NAME) as $post) {
-                    $wpdb->insert(TAX_DB_PREFIX . TAX_TAXONOMY_RELATIONSHIP_TABLE_NAME, array(
-                        'taxonomy_id' => $taxonomyId,
-                        'post_type_id' => intval($post->id),
-                        'associated' => 0,
-                        'create_date' => date('Y-m-d H:i:s'),
-                        'update_date' => date('Y-m-d H:i:s')
-                    ));
-                }
+                //update relationships table
+                updateRelationships();
 
                 $response->message = 'Custom Taxonomy Registered!';
             } else {
@@ -337,6 +321,38 @@ function wp_ajax_tax_relationships(): void
 }
 
 /* non ajax functions */
+//quick function to ensure we have all the relationships
+/**
+ * @throws Exception
+ */
+function updateRelationShips () {
+    global $wpdb;
+
+    try {
+        $posts = $wpdb->get_results("SELECT * FROM " . TAX_DB_PREFIX . TAX_POST_TABLE_NAME);
+        $taxonomies = $wpdb->get_results("SELECT * FROM " . TAX_DB_PREFIX . TAX_TAXONOMY_TABLE_NAME);
+
+        foreach ($posts as $post) {
+            foreach ($taxonomies as $taxonomy) {
+                //$data = sizeOf($wpdb->get_results("SELECT * FROM " . TAX_DB_PREFIX . TAX_TAXONOMY_RELATIONSHIP_TABLE_NAME . " WHERE taxonomy_id=" . $taxonomy->id . " AND post_id=" . $post->id));
+                if ($wpdb->get_results("SELECT * FROM " . TAX_DB_PREFIX . TAX_TAXONOMY_RELATIONSHIP_TABLE_NAME . " WHERE taxonomy_id=" . $taxonomy->id . " AND post_type_id=" . $post->id) == null) {
+                    $taxonomyId = intval($taxonomy->id);
+                    $postId = intval($post->id);
+
+                    $wpdb->insert(TAX_DB_PREFIX . TAX_TAXONOMY_RELATIONSHIP_TABLE_NAME, array(
+                        'taxonomy_id' => intval($taxonomy->id),
+                        'post_type_id' => intval($post->id),
+                        'associated' => 0,
+                        'create_date' => date('Y-m-d H:i:s'),
+                        'update_date' => date('Y-m-d H:i:s')
+                    ));
+                }
+            }
+        }
+    } catch (Exception $e) {
+        throw new Exception($e);
+    }
+}
 /**
  * @throws Exception
  */
@@ -379,3 +395,4 @@ function get_tax_taxonomy_post_types(int $id)
         throw new Exception($e->getMessage());
     }
 }
+

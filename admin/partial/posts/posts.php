@@ -5,7 +5,11 @@
     TAX_AJAX_URL = '<?php echo esc_url(admin_url('admin-ajax.php', 'relative')); ?>';
 </script>
 <h3>Post Management</h3>
-<p>Posts are custom page types. Example post types products, events, storytime, etc.</p>
+<p>Posts are custom page types. Example post types products, events, storytime, etc. </p>
+<div class="alert alert-warning" role="alert" style="border-radius: 15px;">
+    <h4 class="alert-heading">Notice</h4>
+    <p>Custom post types will not appear on the left hand sidebar until you refresh your page.</p>
+</div>
 <div class="row">
     <form id="post-form">
         <div class="form-group">

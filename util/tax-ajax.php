@@ -30,7 +30,7 @@ function wp_ajax_tax_posts(): void
                         throw new Exception('Bad Name');
                     }
                     $wpdb->insert(TAX_DB_PREFIX . TAX_POST_TABLE_NAME, array(
-                        'name' => sanitize_text_field($_POST['data']['post-name']),
+                        'name' => str_replace(' ', '', sanitize_text_field($_POST['data']['post-name'])),
                         'title' => 1,
                         'editor' => 1,
                         'author' => 1,

@@ -2,7 +2,7 @@
 /*
  * Plugin Name: Taxonomous
  * Description: A post type and taxonomy manager for Wordpress
- * Requires at least: 5.2
+ * Requires at least: 7.0
  * Requires PHP: 8.0.0
  * Author: Angela Hornung
  * Prefix: tax
@@ -41,12 +41,12 @@ function tax_activate()
 
 function tax_deactivate()
 {
-    //todo implement back up request
+    //todo implement backup request
 }
 
 function tax_init()
 {
-    //todo go through and register each saved post and taxonomy type from the user
+    //todo hide logic in tax-ajax
     foreach (get_tax_posts() as $post) {
         register_post_type($post->name, array(
                 'labels' => array('name' => $post->name . 's', 'singular_name' => $post->name, 'menu_name' => $post->name . 's', 'add_new' => 'Add New ' . $post->name, 'add_new_item' => 'Add New ' . $post->name, 'new_item' => 'New ' . $post->name, 'edit_item' => 'Edit ' . $post->name, 'view_item' => 'View ' . $post->name, 'all_items' => 'All ' . $post->name . 's'),
@@ -94,7 +94,7 @@ function tax_admin_menu()
             'Taxonomous',
             'manage_options',
             'taxonomous',
-            'tax_admin_page',
+            'tax_admin_page'
     );
 }
 

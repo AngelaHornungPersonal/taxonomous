@@ -20,7 +20,7 @@
     </li>
     <li class="nav-item" role="presentation">
         <button class="nav-link" id="wpbakery-tab" data-bs-toggle="tab" data-bs-target="#wpbakery"
-                type="button" role="tab" aria-controls="WPBakery Instructions" aria-selected="falseface">WP Bakery Directions</button>
+                type="button" role="tab" aria-controls="WPBakery Instructions" aria-selected="false">WP Bakery Directions</button>
     </li>
 </ul>
 <div class="tab-content" id="adminTabsContent">

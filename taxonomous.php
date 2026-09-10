@@ -114,20 +114,25 @@ function tax_admin_page()
 add_shortcode('taxonomous', 'tax_shortcode');
 function tax_shortcode($atts)
 {
-    /*
-     * 0 -> style, 1 -> post id, 2 -> taxonomy id, 3 -> dark mode
-     * remove 1 on key in js due to removal & implode in shortcode.php
-     * 0 for ids means everything
+    /**
+     * $atts array breakdown
+     * [0]: style indicator (grid: grid, list: list, carousel: carousel)
+     * [1]: present the taxonomy select filters (1: yes, 0: no)
+     * [2]: dark mode (1: yes, 0: no)
+     * [3]: post type id (0: all)
+     * [4-beyond]: taxonomy ids, any associated taxonomy not listed will appear with all its children
      */
     if (sizeOf($atts) < 3) {
         ?>
-        <div class="alert-danger" role="alert">
-            Incorrect Parameter Count, Recheck Shortcode
+        <div class="wrap">
+            <div class="taxonomy-wrapper">
+                <?php include(TAX_SHORTCODE_DIR_PATH . DIRECTORY_SEPARATOR . 'errors/attributes/attributes.php'); ?>
+            </div>
         </div>
         <?php
     } else {
         $style = $atts[0];
-        unset($atts[0]);
+        unset($atts[0]);    //this is done for js purposes and my sanity, because otherwise my arrays have to start at 1
         ?>
         <div class="wrap">
             <div class="taxonomy-wrapper">

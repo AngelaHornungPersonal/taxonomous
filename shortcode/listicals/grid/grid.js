@@ -1,6 +1,14 @@
 (function ($) {
   let $formGroup, $bodyGroup;
 
+  /**
+   * ATTS array breakdown for js
+   * [0]: present the taxonomy select filters (1: yes, 0: no) (our zero)
+   * [1]: dark mode (1: yes, 0: no)
+   * [2]: post type id (0: all)
+   * [3-beyond]: taxonomy ids, any associated taxonomy not listed will appear with all its children
+   */
+
   const init = function () {
     $formGroup = $('#form-group');
     $bodyGroup = $('#body-group');
@@ -13,7 +21,7 @@
     $.get(TAX_AJAX_URL, {
       action: 'tax_posts',
       data: {
-        'postId': ATTS.split(',')[0],
+        'postId': ATTS.split(',')[2],
       }
     }, function (response) {
       if (response.success === true) {
@@ -41,7 +49,6 @@
       $('#post-type-select').trigger('change');
     }
 
-    getPosts();
     getTaxonomyTypes();
   };
 
@@ -50,12 +57,11 @@
     $.get(TAX_AJAX_URL, {
       action: 'tax_taxonomy',
       data: {
-        'taxId': ATTS.split(',')[1],
-        'postId': ATTS.split(',')[0]
+        'taxId': ATTS.split(',')[3],
+        'postId': ATTS.split(',')[2]
       }
     }, function (response) {
       if (response.success === true) {
-        console.log(response.data);
         $.each(response.data, function (i, tType) {
           getTaxonomies(tType);
         });
@@ -75,8 +81,6 @@
     }, function (response) {
       if (response.success === true) {
         if (response.data.length > 1) {
-          console.log(ATTS);
-          console.log(ATTS.split(',')[2]);
           $formGroup.append('<div class="col-md-3" style="margin-top: 25px;"><select id="tax-select-' + tType.id + '" ' +
             'class="tax-select" style="' + ((parseInt(ATTS.split(',')[2]) !== 0) ? 'color: white; border-color: white;':'') + '">' +
             '<option class="placeholder" value="0" selected>Select ' + tType.name + '</option></select></div>');
@@ -95,7 +99,13 @@
         toastr.error(response.message);
       }
     });
+
+    setEvents();
   };
+
+  const setEvents = function () {
+    //todo set grab post functions here
+  }
 
   /** Post Building Management **/
   const getPosts = function () {

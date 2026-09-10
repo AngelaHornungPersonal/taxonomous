@@ -321,7 +321,6 @@ function wp_ajax_tax_relationships(): void
 }
 
 /* non ajax functions */
-//quick function to ensure we have all the relationships
 /**
  * @throws Exception
  */

@@ -1,5 +1,5 @@
 <?php
-
+//todo, determine if we can consolidate the taxonomy & post logic into shorcode.php & shortcode.js
 ?>
 <script>
     TAX_AJAX_URL = '<?php echo esc_url(admin_url( 'admin-ajax.php' )); ?>';
@@ -16,12 +16,12 @@
             include 'listicals/row/row.php';
             wp_enqueue_script('row-js', '/listicals/row/row.js', array('jquery'));
             break;
-        case 'column':
-            include 'listicals/column/column.php';
-            wp_enqueue_script('column-js', '/listicals/column/column.js', array('jquery'));
+        case 'carousel':
+            include 'listicals/carousel/carousel.php';
+            wp_enqueue_script('carousel-js', '/listicals/carousel/carousel.js', array('jquery'));
             break;
         default:
-            ?><div class="alert-danger">Style Choice Doesn't Exist</div><?php
+            include(TAX_SHORTCODE_DIR_PATH . DIRECTORY_SEPARATOR . 'errors/styles/styles.php');
             break;
     }
     ?>

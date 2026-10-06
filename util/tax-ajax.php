@@ -1,4 +1,7 @@
 <?php
+namespace taxonomous\util;
+
+use stdClass;
 
 function wp_ajax_tax_posts(): void
 {
@@ -42,7 +45,7 @@ function wp_ajax_tax_posts(): void
                         'update_date' => date('Y-m-d H:i:s')
                     ));
 
-                    //update relationships table
+                    //update relationship table
                     updateRelationships();
 
                     $response->message = 'Custom Post Type Registered!';
@@ -126,6 +129,7 @@ function wp_ajax_tax_posts(): void
     wp_send_json($response);
 }
 
+//taxonomy types
 function wp_ajax_tax_taxonomy(): void
 {
     global $wpdb;

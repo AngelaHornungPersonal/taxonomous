@@ -1,6 +1,7 @@
 <?php
+namespace taxonomous\util;
 
-function tax_activate_db()
+function tax_activate_db(): bool
 {
     global $wpdb;
 

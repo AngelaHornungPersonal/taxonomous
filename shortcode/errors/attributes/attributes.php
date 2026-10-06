@@ -1,5 +1,4 @@
 <?php
-
 ?>
 <div class="alert alert-danger" role="alert" style="border-radius: 15px;">
     <h3 class="alert-heading">Incorrect Parameter Count, Recheck Shortcode</h3>

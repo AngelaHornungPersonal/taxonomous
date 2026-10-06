@@ -1,10 +1,9 @@
 <?php
-
 ?>
 <h2>Grid</h2>
 <div class="row" style="margin-bottom: 15px;">
     <div class="col-md-12">
-        <div class="form-group row" id="form-group" <?php echo ((intval($atts[1]) == 0) ? 'hidden':''); ?>>
+        <div class="form-group row" id="form-group" <?php echo ((intval($atts[1]) === 0) ? 'hidden':''); ?>>
             <p>Form Section</p>
             <!-- dynamically generated & behaviors applied -->
         </div>

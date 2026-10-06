@@ -10,18 +10,30 @@
    */
 
   const init = function () {
+    //console.log('init');
+
     $formGroup = $('#form-group');
     $bodyGroup = $('#body-group');
 
+    console.log(TAXONOMIES);
+
     getPostTypes();
+    if (PRESENTATION != 0) {
+      getTaxonomyTypes();
+    } else {
+      //calls getPosts after
+      setEvents();
+    }
   };
 
   /** Post Types Management **/
   const getPostTypes = function () {
+    //console.log('getPostTypes');
+
     $.get(TAX_AJAX_URL, {
       action: 'tax_posts',
       data: {
-        'postId': ATTS.split(',')[2],
+        'postId': POSTTYPE,
       }
     }, function (response) {
       if (response.success === true) {
@@ -33,32 +45,37 @@
   };
 
   const postTypeInit = function (data) {
-    //clear contents
+    //console.log('postTypeInit');
+
+    //clear contents=
     $('#post-type-select').empty();
-    $formGroup.append('<select id="post-type-select" ' + ((data.length <= 1) ? 'hidden' : '') + '>' +
-      '<option class=\'placeholder\' value="0" selected>Select A Post Type</option></select>');
 
-    //set contents
-    $.each(data, function (i, pType) {
-      $('#post-type-select').append('<option value="' + pType.name + '">' + pType.name + '</option>');
-    });
+    if (data.length > 1) {
+      $formGroup.append('<select id="post-type-select">' +
+        '<option class=\'placeholder\' value="0" selected>Select A Post Type</option></select>');
 
-    $('#post-type-select').off('change').on('change', getPosts);
-    if (data.length === 1) {
-      $('#post-type-select option[value="' + data[0].name + '"]').attr('selected', 'selected');
-      $('#post-type-select').trigger('change');
+      //set contents
+      $.each(data, function (i, pType) {
+        $('#post-type-select').append('<option value="' + pType.name + '">' + pType.name + '</option>');
+      });
+
+      $('#post-type-select').off('change').on('change', getPosts);
+      if (data.length === 1) {
+        $('#post-type-select option[value="' + data[0].name + '"]').attr('selected', 'selected');
+        $('#post-type-select').trigger('change');
+      }
     }
-
-    getTaxonomyTypes();
   };
 
   /** Taxonomy Management **/
   const getTaxonomyTypes = function () {
+    //console.log('getTaxonomyTypes');
+
     $.get(TAX_AJAX_URL, {
       action: 'tax_taxonomy',
       data: {
-        'taxId': ATTS.split(',')[3],
-        'postId': ATTS.split(',')[2]
+        'taxId': TAXONOMIES.split(','),
+        'postId': POSTTYPE
       }
     }, function (response) {
       if (response.success === true) {
@@ -72,6 +89,8 @@
   };
 
   const getTaxonomies = function (tType) {
+    //console.log('getTaxonomies');
+
     $.get(TAX_AJAX_URL, {
       action: 'tax_taxonomy',
       data: {
@@ -82,7 +101,7 @@
       if (response.success === true) {
         if (response.data.length > 1) {
           $formGroup.append('<div class="col-md-3" style="margin-top: 25px;"><select id="tax-select-' + tType.id + '" ' +
-            'class="tax-select" style="' + ((parseInt(ATTS.split(',')[2]) !== 0) ? 'color: white; border-color: white;':'') + '">' +
+            'class="tax-select" style="' + ((DARKMODE !== 0) ? 'color: white; border-color: white;':'') + '">' +
             '<option class="placeholder" value="0" selected>Select ' + tType.name + '</option></select></div>');
         }
 
@@ -105,10 +124,15 @@
 
   const setEvents = function () {
     //todo set grab post functions here
+    //console.log('setEvents');
+
+    getPosts();
   }
 
   /** Post Building Management **/
   const getPosts = function () {
+    //console.log('getPosts');
+
     $.get(TAX_AJAX_URL, {
       action: 'tax_posts',
       data: {
@@ -116,7 +140,9 @@
         taxonomyId: $('.tax-select').map(function() {
           return (($(this).val() !== '0') ? $(this).val():null);
         }).get(),
-        postType: $('#post-type-select').find(":selected").val(),
+        postType: $('.post-select').map(function() {
+          return (($(this).val() !== '0') ? $(this).val():POSTTYPE);
+        }).get(),
       }
     }, function (response) {
       if (response.success === true) {
@@ -128,6 +154,8 @@
   };
 
   const buildPosts = function (posts) {
+    //console.log('buildPosts');
+
     $bodyGroup.empty();
     if (posts.length < 1) {
       $bodyGroup.append("No posts found.");
@@ -139,8 +167,8 @@
             '<div style="text-align: center;">' +
             '<a href="' + post[0][0].guid + '"><img src="' + post[1][0].guid + '" alt="..." style="height: 300px; border-radius: 15px;"></a>' +
             '</div>' +
-            '</br><a href="' + post[0][0].guid + '" style="' + ((parseInt(ATTS.split(',')[2]) !== 0) ?
-              'color: white;':'color: black;') + '"><h3 style="' + ((parseInt(ATTS.split(',')[2]) !== 0) ?
+            '</br><a href="' + post[0][0].guid + '" style="' + ((DARKMODE !== 0) ?
+              'color: white;':'color: black;') + '"><h3 style="' + ((DARKMODE !== 0) ?
               'color: white;':'color: black;') + ' text-align: center;">' + post[0][0].post_title + '</h3></a>' +
             '</div>'
           );

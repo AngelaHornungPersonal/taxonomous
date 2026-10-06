@@ -1,4 +1,7 @@
 <?php
+
+namespace taxonomous;
+
 /* Global General Config */
 define('TAX_PLUGIN_NAME', 'Taxonomous');
 define('TAX_PLUGIN_SLUG', 'taxonomous');

@@ -18,6 +18,7 @@
         <div class="form-group">
             <label for="post-name" hidden>Post Name</label>
             <input type="text" id="post-name" name="post-name" placeholder="Post Name" required/>
+            <?php wp_nonce_field('tax_posts'); ?>
             <a class="btn btn-secondary" id="post-submit">Submit</a>
         </div>
     </form>

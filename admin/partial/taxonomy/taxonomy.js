@@ -43,7 +43,6 @@
         if (response.success === true) {
           options = '';
           $.each(response.data, function (i, option) {
-            console.log(option);
             options += '<option value="' + option.id + '" ' + ((parseInt(option.associated) === 1) ? 'selected' : '') + '>' + option.name + '</option>';
           });
 

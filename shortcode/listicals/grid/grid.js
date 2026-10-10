@@ -15,7 +15,7 @@
     $formGroup = $('#form-group');
     $bodyGroup = $('#body-group');
 
-    console.log(TAXONOMIES);
+    //console.log(TAXONOMIES);
 
     getPostTypes();
     if (PRESENTATION != 0) {

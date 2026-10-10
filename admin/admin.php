@@ -26,15 +26,15 @@
 <div class="tab-content" id="adminTabsContent">
     <div class="tab-pane fade show active" id="posts" role="tabpanel" aria-labelledby="posts-tab">
         <?php include( plugin_dir_path( __FILE__ ) . 'partial/posts/posts.php' ); ?>
-        <?php wp_enqueue_script('posts-js', TAX_ADMIN_URL . '/partial/posts/posts.js', array('jquery')); ?>
+        <?php wp_enqueue_script('tax-post-js'); ?>
     </div>
     <div class="tab-pane fade" id="taxonomy" role="tabpanel" aria-labelledby="taxonomy-tab">
         <?php include( plugin_dir_path( __FILE__ ) . 'partial/taxonomy/taxonomy.php' ); ?>
-        <?php wp_enqueue_script('taxonomy-js', TAX_ADMIN_URL . '/partial/taxonomy/taxonomy.js', array('jquery')); ?>
+        <?php wp_enqueue_script('tax-taxonomy-js'); ?>
     </div>
     <div class="tab-pane fade" id="forms" role="tabpanel" aria-labelledby="forms-tab">
         <?php include( plugin_dir_path( __FILE__ ) . 'partial/forms/forms.php' ); ?>
-        <?php wp_enqueue_script('form-js', TAX_ADMIN_URL . '/partial/forms/forms.js"', array('jquery')); ?>
+        <?php wp_enqueue_script('tax-form-js'); ?>
     </div>
     <div class="tab-pane fade" id="wpbakery" role="tabpanel" aria-labelledby="wpbakery-tab">
         <?php include(plugin_dir_path(__FILE__) . 'partial/wpbakery/wpbakery.php'); ?>

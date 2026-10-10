@@ -25,15 +25,15 @@ $presentation = intval($atts[1]);
     switch ($style) {
         case "grid":
             include 'listicals/grid/grid.php';
-            wp_enqueue_script('grid-js', TAX_SHORTCODE_URL . '/listicals/grid/grid.js', array('jquery'));
+            wp_enqueue_script('tax-grid-js');
             break;
         case 'row':
             include 'listicals/row/row.php';
-            wp_enqueue_script('row-js', '/listicals/row/row.js', array('jquery'));
+            wp_enqueue_script('tax-row-js');
             break;
         case 'carousel':
             include 'listicals/carousel/carousel.php';
-            wp_enqueue_script('carousel-js', '/listicals/carousel/carousel.js', array('jquery'));
+            wp_enqueue_script('tax-carousel-js');
             break;
         default:
             include(TAX_SHORTCODE_DIR_PATH . DIRECTORY_SEPARATOR . 'errors/styles/styles.php');

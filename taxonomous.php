@@ -10,10 +10,6 @@
 
 namespace taxonomous;
 
-//define namespaces for plugin
-const root = 'taxonomous\\';
-const util = 'taxonomous\\util\\';
-
 //load classes and configs (namespace not required since we're calling via their literal directory
 require_once(dirname(__FILE__) . DIRECTORY_SEPARATOR . 'taxonomousConfig.php');
 require_once(TAX_UTIL_DIR_PATH . DIRECTORY_SEPARATOR . 'tax-db.php');
@@ -24,16 +20,16 @@ register_activation_hook(__FILE__, 'tax_activate');
 register_deactivation_hook(__FILE__, 'tax_deactivate');
 register_uninstall_hook(__FILE__, 'tax_uninstall');
 
-//actions
-add_action('init', root . 'tax_init');
-add_action('admin_menu', root . 'tax_admin_menu');
-add_action('admin_enqueue_scripts', root . 'tax_enqueue_scripts');     //for front end
-add_action('wp_enqueue_scripts', root . 'tax_enqueue_scripts');        //for back end
+//wordpress actions
+add_action('init', TAX_ROOT_NAMESPACE . 'tax_init');
+add_action('admin_menu', TAX_ROOT_NAMESPACE . 'tax_admin_menu');
+add_action('admin_enqueue_scripts', TAX_ROOT_NAMESPACE . 'tax_enqueue_scripts');     //for front end
+add_action('wp_enqueue_scripts', TAX_ROOT_NAMESPACE . 'tax_enqueue_scripts');        //for back end
 
 //ajax actions
-add_action('wp_ajax_tax_posts', util . 'wp_ajax_tax_posts');
-add_action('wp_ajax_tax_taxonomy', util . 'wp_ajax_tax_taxonomy');
-add_action('wp_ajax_tax_relationships', util . 'wp_ajax_tax_relationships');
+add_action('wp_ajax_tax_posts', TAX_UTIL_NAMESPACE . 'wp_ajax_tax_posts');
+add_action('wp_ajax_tax_taxonomy', TAX_UTIL_NAMESPACE . 'wp_ajax_tax_taxonomy');
+add_action('wp_ajax_tax_relationships', TAX_UTIL_NAMESPACE . 'wp_ajax_tax_relationships');
 
 /**
  * @throws Exception
@@ -47,12 +43,15 @@ function tax_activate(): void
 
 function tax_deactivate() : void
 {
-    //todo implement backup request
+    //deregister & dequeue plugin scripts
+    foreach (TAX_PLUGIN_SCRIPTS as $script) {
+        wp_deregister_script($script);
+        wp_dequeue_script($script);
+    }
 }
 
 function tax_init() : void
 {
-    //todo hide logic in tax-ajax
     foreach (\taxonomous\util\get_tax_posts() as $post) {
         register_post_type($post->name, array(
                 'labels' => array('name' => $post->name . 's', 'singular_name' => $post->name, 'menu_name' => $post->name . 's', 'add_new' => 'Add New ' . $post->name, 'add_new_item' => 'Add New ' . $post->name, 'new_item' => 'New ' . $post->name, 'edit_item' => 'Edit ' . $post->name, 'view_item' => 'View ' . $post->name, 'all_items' => 'All ' . $post->name . 's'),
@@ -76,21 +75,30 @@ function tax_init() : void
 
 function tax_uninstall() : void
 {
-    //todo implement clean up
+    //request user to backup their data
 }
 
 function tax_enqueue_scripts() : void
 {
     /* bootstrap */
-    wp_enqueue_style('bootstrap-css', TAX_ASSETS_URL . '/style/bootstrap/css/taxonomous-bootstrap.css');
-    wp_enqueue_script('bootstrap-js', TAX_ASSETS_URL . '/style/bootstrap/js/bootstrap.js');
+    wp_enqueue_style('tax-bootstrap-css', TAX_ASSETS_URL . '/style/bootstrap/css/taxonomous-bootstrap.css');
+    wp_enqueue_script('tax-bootstrap-js', TAX_ASSETS_URL . '/style/bootstrap/js/bootstrap.js');
 
     /* toastr */
-    wp_enqueue_style('toastr-css', TAX_ASSETS_URL . '/toastr/build/toastr.css');
-    wp_enqueue_script('toastr-js', TAX_ASSETS_URL . '/toastr/build/toastr.min.js');
+    wp_enqueue_style('tax-toastr-css', TAX_ASSETS_URL . '/toastr/build/toastr.css');
+    wp_enqueue_script('tax-toastr-js', TAX_ASSETS_URL . '/toastr/build/toastr.min.js');
 
-    /* multi-select */
-    wp_enqueue_script('multiselect-js', TAX_ASSETS_URL . '/multi-select-dropdown/select-checklist.js');
+    /* admin js */
+    //wp_register_script('tax-admin-js', TAX_ADMIN_URL . '/admin.js');
+    wp_register_script('tax-form-js', TAX_ADMIN_URL . '/partial/forms/forms.js');
+    wp_register_script('tax-post-js', TAX_ADMIN_URL . '/partial/posts/posts.js');
+    wp_register_script('tax-taxonomy-js', TAX_ADMIN_URL . '/partial/taxonomy/taxonomy.js');
+
+    /* shortcode js */
+    //wp_register_script('tax-shortcode-js', TAX_SHORTCODE_URL . '/shortcode.js');
+    wp_register_script('tax-carousel-js', TAX_SHORTCODE_URL . '/listicals/carousel/carousel.js');
+    wp_register_script('tax-grid-js', TAX_SHORTCODE_URL . '/listicals/grid/grid.js');
+    wp_register_script('tax-row-js', TAX_SHORTCODE_URL . '/listicals/row/row.js');
 }
 
 function tax_admin_menu() : void
@@ -100,7 +108,7 @@ function tax_admin_menu() : void
             'Taxonomous',
             'manage_options',
             'taxonomous',
-            root . 'tax_admin_page'
+            TAX_ROOT_NAMESPACE . 'tax_admin_page'
     );
 }
 
@@ -110,14 +118,13 @@ function tax_admin_page() : void
     <div class="wrap">
         <div class="taxonomy-wrapper">
             <?php include(TAX_ADMIN_DIR_PATH . DIRECTORY_SEPARATOR . 'admin.php'); ?>
-            <?php wp_enqueue_script('admin-js', TAX_ADMIN_URL . '/admin.js', array('jquery')); ?>
         </div>
     </div>
     <?php
 }
 
 /* Shortcode */
-add_shortcode('taxonomous', root . 'tax_shortcode');
+add_shortcode('taxonomous', TAX_ROOT_NAMESPACE . 'tax_shortcode');
 function tax_shortcode($atts) : void
 {
     /**
@@ -138,12 +145,10 @@ function tax_shortcode($atts) : void
         <?php
     } else {
         $style = $atts[0];
-        //unset($atts[0]);    //this is done for js purposes and my sanity, because otherwise my arrays have to start at 1
         ?>
         <div class="wrap">
             <div class="taxonomy-wrapper">
                 <?php include(TAX_SHORTCODE_DIR_PATH . DIRECTORY_SEPARATOR . 'shortcode.php'); ?>
-                <?php wp_enqueue_script('shortcode-js', TAX_SHORTCODE_URL . '/shortcode.js', array('jquery')); ?>
             </div>
         </div>
         <?php

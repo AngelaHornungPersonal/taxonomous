@@ -29,6 +29,12 @@ function wp_ajax_tax_posts(): void
 
                     $response->message = 'Custom Post Type Updated!';
                 } else {
+                    if (!isset($_POST['data']['_wpnonce']) || !wp_verify_nonce($_POST['data']['_wpnonce'], 'tax_posts')) {
+                        die('Nonce verification failed!');
+                    } else {
+                        die('Nonce verification succeeded!');
+                    }
+
                     if (empty($_POST['data']['post-name']) || in_array($_POST['data']['post-name'], get_post_types())) {
                         throw new Exception('Bad Name');
                     }

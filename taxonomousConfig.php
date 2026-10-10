@@ -6,6 +6,8 @@ namespace taxonomous;
 define('TAX_PLUGIN_NAME', 'Taxonomous');
 define('TAX_PLUGIN_SLUG', 'taxonomous');
 define('TAX_PLUGIN_VERSION', '0.0.1');
+define('TAX_PLUGIN_SCRIPTS', ['tax-form-js', 'tax-post-js', 'tax-taxonomy-js', 'tax-carousel-js', 'tax-grid-js', 'tax-row-js',
+    'tax-bootstrap-css', 'tax-bootstrap-js', 'tax-toastr-css', 'tax-toastr-js']);
 
 /* Global File Paths */
 define('TAX_ROOT_DIR_NAME', 'taxonomous');
@@ -15,6 +17,10 @@ define('TAX_ASSETS_DIR_PATH', TAX_ROOT_DIR_PATH . 'assets');
 define('TAX_EMAIL_DIR_PATH', TAX_ROOT_DIR_PATH . 'email');
 define('TAX_SHORTCODE_DIR_PATH', TAX_ROOT_DIR_PATH . 'shortcode');
 define('TAX_UTIL_DIR_PATH', TAX_ROOT_DIR_PATH . 'util');
+
+/* Global Namespaces */
+define('TAX_ROOT_NAMESPACE', TAX_ROOT_DIR_NAME . '\\');
+define('TAX_UTIL_NAMESPACE', TAX_ROOT_NAMESPACE . 'util' . '\\');
 
 /* Global Directory URLS */
 define('TAX_ROOT_DIR_URL', plugin_dir_url( __FILE__ ));

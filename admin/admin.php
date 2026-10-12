@@ -14,9 +14,9 @@
         <button class="nav-link" id="taxonomy-tab" data-bs-toggle="tab" data-bs-target="#taxonomy"
                 type="button" role="tab" aria-controls="taxonomy Management" aria-selected="false">Taxonomy Management</button>
     </li>
-    <li class="nav-item" role="presentation">
+    <!--<li class="nav-item" role="presentation">
         <button class="nav-link" id="forms-tab" data-bs-toggle="tab" data-bs-target="#forms"
-                type="button" role="tab" aria-controls="Forms Management" aria-selected="false">Forms Management</button>
+                type="button" role="tab" aria-controls="Forms Management" aria-selected="false">Forms Management</button>-->
     </li>
     <li class="nav-item" role="presentation">
         <button class="nav-link" id="wpbakery-tab" data-bs-toggle="tab" data-bs-target="#wpbakery"

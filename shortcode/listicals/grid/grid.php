@@ -1,4 +1,8 @@
 <?php
+wp_localize_script('tax-grid-js', 'TAX_AJAX', [
+        'url' => esc_url(admin_url('admin-ajax.php')),
+        'nonce' => wp_create_nonce('tax_shortcode')
+]);
 ?>
 <h2>Grid</h2>
 <div class="row" style="margin-bottom: 15px;">

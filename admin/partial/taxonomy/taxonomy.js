@@ -15,8 +15,9 @@
   };
 
   const getTaxonomies = function () {
-    $.get(TAX_AJAX_URL, {
+    $.get(TAX_TAXONOMY_AJAX.url, {
       action: 'tax_taxonomy',
+      _wpnonce: TAX_TAXONOMY_AJAX.nonce,
     }, function (response) {
       if (response.success === true) {
         if (response.data.length <= 0) {
@@ -34,8 +35,9 @@
 
     $.each(taxonomies, function (i, taxonomy) {
       //get relationships & build options
-      $.get(TAX_AJAX_URL, {
+      $.get(TAX_TAXONOMY_AJAX.url, {
         action: 'tax_relationships',
+        _wpnonce: TAX_TAXONOMY_AJAX.nonce,
         data: {
           'taxonomy_id': taxonomy.id
         }
@@ -75,8 +77,9 @@
   };
 
   const editTaxonomy = function (e) {
-    $.post(TAX_AJAX_URL, {
+    $.post(TAX_TAXONOMY_AJAX.url, {
       action: 'tax_taxonomy',
+      _wpnonce: TAX_TAXONOMY_AJAX.nonce,
       data: {
         'taxonomy': e.currentTarget.id.split('-')[1],
         'item': e.currentTarget.id.split('-')[0],
@@ -104,8 +107,9 @@
 
     console.log(rels);
 
-    $.post(TAX_AJAX_URL, {
+    $.post(TAX_TAXONOMY_AJAX.url, {
       action: 'tax_relationships',
+      _wpnonce: TAX_TAXONOMY_AJAX.nonce,
       data: {
         'relationships': rels
       }
@@ -121,8 +125,9 @@
   const newTaxonomy = function (e) {
     e.preventDefault();
 
-    $.post(TAX_AJAX_URL, {
+    $.post(TAX_TAXONOMY_AJAX.url, {
       action: 'tax_taxonomy',
+      _wpnonce: TAX_TAXONOMY_AJAX.nonce,
       data: $taxonomyForm.serializeObject(),
     }, function (response) {
       if (response.success === true) {

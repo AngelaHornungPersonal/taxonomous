@@ -1,148 +1,90 @@
 <?php
+
 namespace taxonomous\util;
 
 use stdClass;
 
 function wp_ajax_tax_posts(): void
 {
+    check_ajax_referer('tax_posts', '_wpnonce');
+
     global $wpdb;
     $response = new stdClass();
 
-    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-        try {
-            if ($_POST['data']['item'] != 'delete') {
-                if (!isset($_POST['data']['post-name'])) {
-                    if ($_POST['data']['item'] == 'name') {
-                        $wpdb->update($wpdb->prefix . 'posts', array(
-                            'post_type' => sanitize_text_field($_POST['data']['value']),
-                        ),
-                            array('post_type' => $wpdb->get_results("SELECT name FROM " . TAX_DB_PREFIX . TAX_POST_TABLE_NAME . " WHERE id=" . intval($_POST['data']['post']))[0]->name)
-                        );
-                    }
-
-                    $wpdb->update(TAX_DB_PREFIX . TAX_POST_TABLE_NAME, array(
-                        sanitize_text_field($_POST['data']['item']) => ($_POST['data']['value'] === true ? 1 : sanitize_text_field($_POST['data']['value'])),
-                        'update_date' => date('Y-m-d H:i:s'),
-                    ), array(
-                        'id' => intval($_POST['data']['post']),
-                    ));
-
-                    $response->message = 'Custom Post Type Updated!';
-                } else {
-                    if (!isset($_POST['data']['_wpnonce']) || !wp_verify_nonce($_POST['data']['_wpnonce'], 'tax_posts')) {
-                        die('Nonce verification failed!');
-                    } else {
-                        die('Nonce verification succeeded!');
-                    }
-
-                    if (empty($_POST['data']['post-name']) || in_array($_POST['data']['post-name'], get_post_types())) {
-                        throw new Exception('Bad Name');
-                    }
-                    $wpdb->insert(TAX_DB_PREFIX . TAX_POST_TABLE_NAME, array(
-                        'name' => str_replace(' ', '', sanitize_text_field($_POST['data']['post-name'])),
-                        'title' => 1,
-                        'editor' => 1,
-                        'author' => 1,
-                        'thumbnail' => 1,
-                        'excerpt' => 1,
-                        'pageAttributes' => 1,
-                        'active' => 1,
-                        'create_date' => date('Y-m-d H:i:s'),
-                        'update_date' => date('Y-m-d H:i:s')
-                    ));
-
-                    //update relationship table
-                    updateRelationships();
-
-                    $response->message = 'Custom Post Type Registered!';
+    try {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            if (!isset($_POST['data']['post-name'])) {
+                if ($_POST['data']['item'] == 'name') {
+                    $wpdb->update($wpdb->prefix . 'posts', array(
+                        'post_type' => sanitize_text_field($_POST['data']['value']),
+                    ),
+                        array('post_type' => $wpdb->get_results("SELECT name FROM " . TAX_DB_PREFIX . TAX_POST_TABLE_NAME . " WHERE id=" . intval($_POST['data']['post']))[0]->name)
+                    );
                 }
-            } else {
-                //set post to inactive
+
                 $wpdb->update(TAX_DB_PREFIX . TAX_POST_TABLE_NAME, array(
-                    'active' => 0,
+                    sanitize_text_field($_POST['data']['item']) => ($_POST['data']['value'] === true ? 1 : sanitize_text_field($_POST['data']['value'])),
+                    'update_date' => date('Y-m-d H:i:s'),
                 ), array(
                     'id' => intval($_POST['data']['post']),
                 ));
 
-                $pName = $wpdb->get_results("SELECT name FROM " . TAX_DB_PREFIX . TAX_POST_TABLE_NAME . " WHERE id=" . intval($_POST['data']['post']))[0]->name;
-
-                if (post_type_exists($pName)) {
-                    unregister_post_type($pName);
+                $response->message = 'Custom Post Type Updated!';
+            } else {
+                if (empty($_POST['data']['post-name']) || in_array($_POST['data']['post-name'], get_post_types())) {
+                    throw new Exception('Bad Name', 422);
                 }
+                $wpdb->insert(TAX_DB_PREFIX . TAX_POST_TABLE_NAME, array(
+                    'name' => str_replace(' ', '', sanitize_text_field($_POST['data']['post-name'])),
+                    'title' => 1,
+                    'editor' => 1,
+                    'author' => 1,
+                    'thumbnail' => 1,
+                    'excerpt' => 1,
+                    'pageAttributes' => 1,
+                    'active' => 1,
+                    'create_date' => date('Y-m-d H:i:s'),
+                    'update_date' => date('Y-m-d H:i:s')
+                ));
 
-                $response->message = 'Custom Post Type & Posts Deleted!';
+                updateRelationships();
+                $response->message = 'Custom Post Type Registered!';
             }
 
             $response->success = true;
             $response->code = 200;
-        } catch (Exception $e) {
-            $response->success = false;
-            $response->code = $e->getCode();
-            $response->message = $e->getMessage();
-        }
-    } elseif ($_SERVER['REQUEST_METHOD'] === 'GET') {
-        try {
-            $posts = [];
-            if (!isset($_GET['data']['isPost'])) {
-                //grab post types
-                $conditional = ((isset($_GET['data']['active']) ? " WHERE active=" . intval($_GET['data']['active']) .
-                    ((isset($_GET['data']['postId']) && intval($_GET['data']['postId']) !== 0) ? " AND id=" . intval($_GET['data']['postId']) : "") :
-                    ((isset($_GET['data']['postId']) && intval($_GET['data']['postId']) !== 0) ? " WHERE id=" . intval($_GET['data']['postId']) : "")));
-                $posts = $wpdb->get_results("SELECT * FROM " . TAX_DB_PREFIX . TAX_POST_TABLE_NAME . $conditional);
-            } else {
-                //grab post ids
-                if (!isset($_GET['data']['taxonomyId'])) {
-                    $selection = 'ID';
-                    $conditional = (isset($_GET['data']['postType']) && $_GET['data']['postType'] !== '0') ? "posts WHERE post_type = \"" . $_GET['data']['postType'] . "\"" : "posts";
-                } else {
-                    $selection = 'object_id';
-                    $conditional = "term_relationships WHERE term_taxonomy_id IN (" . implode(',', $_GET['data']['taxonomyId']) . ")" . " GROUP BY object_id HAVING COUNT(object_id) >= " . sizeOf($_GET['data']['taxonomyId']);
-                }
-
-                $ids = $wpdb->get_results("SELECT " . $selection . " FROM " . $wpdb->prefix . $conditional);
-
-                foreach ($ids as $id) {
-                    //todo implement ordering logic
-                    $value = ((!isset($_GET['data']['taxonomyId'])) ? intval($id->ID) : intval($id->object_id));
-                    $post = $wpdb->get_results("SELECT * FROM " . $wpdb->prefix . "posts" .
-                        (($_GET['data']['postType'] !== '0' && $_GET['data']['postType'] !== null ? " WHERE ID = " . $value . " AND post_type = \"" . $_GET['data']['postType'] . "\""
-                            : " WHERE ID = " . $value)));
-                    $thumbnail = $wpdb->get_results("SELECT p.guid FROM " . $wpdb->prefix . "posts p INNER JOIN " . $wpdb->prefix .
-                        "postmeta pm ON p.ID = pm.meta_value WHERE pm.post_id = " . $value . " AND pm.meta_key='_thumbnail_id'");
-
-                    if ($wpdb->get_results("SELECT active FROM " . TAX_DB_PREFIX . TAX_POST_TABLE_NAME . " WHERE name=\"" . $post[0]->post_type . "\"")[0]->active == 1) {
-                        array_push($posts, array($post, $thumbnail));
-                    }
-                }
-            }
-
+        } elseif ($_SERVER['REQUEST_METHOD'] === 'GET') {
+            //grab post types
+            $conditional = ((isset($_GET['data']['active']) ? " WHERE active=" . intval($_GET['data']['active']) .
+                ((isset($_GET['data']['postId']) && intval($_GET['data']['postId']) !== 0) ? " AND id=" . intval($_GET['data']['postId']) : "") :
+                ((isset($_GET['data']['postId']) && intval($_GET['data']['postId']) !== 0) ? " WHERE id=" . intval($_GET['data']['postId']) : "")));
+            $posts = $wpdb->get_results("SELECT * FROM " . TAX_DB_PREFIX . TAX_POST_TABLE_NAME . $conditional);
 
             $response->success = true;
             $response->code = 200;
             $response->data = $posts;
             $response->message = 'Post Types Acquired';
-        } catch (Exception $e) {
-            $response->success = false;
-            $response->code = $e->getCode();
-            $response->message = $e->getMessage();
+        } else {
+            throw new \Exception("Invalid Request", 400);
         }
-    } else {
+    } catch (\Exception $e) {
         $response->success = false;
-        $response->code = 400;
-        $response->message = 'Invalid Request';
+        $response->code = $e->getCode();
+        $response->message = $e->getMessage();
     }
-
     wp_send_json($response);
 }
 
 //taxonomy types
 function wp_ajax_tax_taxonomy(): void
 {
+    check_ajax_referer('tax_taxonomy', '_wpnonce');
+
     global $wpdb;
     $response = new stdClass();
 
-    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-        try {
+    try {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!isset($_POST['data']['item'])) {
                 //unset data->item means a new taxonomy form submission
                 if (empty($_POST['data']['taxonomy-name']) || in_array($_POST['data']['taxonomy-name'], get_taxonomies())) {
@@ -158,7 +100,7 @@ function wp_ajax_tax_taxonomy(): void
                     'update_date' => date('Y-m-d H:i:s')
                 ));
 
-                //update relationships table
+                //update relationship table
                 updateRelationships();
 
                 $response->message = 'Custom Taxonomy Registered!';
@@ -203,48 +145,30 @@ function wp_ajax_tax_taxonomy(): void
 
             $response->success = true;
             $response->code = 200;
-        } catch (\Exception $e) {
-            $response->success = false;
-            $response->code = $e->getCode();
-            $response->message = $e->getMessage();
-        }
-    } elseif ($_SERVER['REQUEST_METHOD'] === 'GET') {
-        try {
-            if (!isset($_GET['data']['isTax'])) {
-                //grab taxonomy types postId, taxId
-                if (!isset($_GET['data']['postId']) || intval($_GET['data']['postId']) === 0) {
-                    //we're grabbing everything for the admin panel
-                    $taxonomies = $wpdb->get_results("SELECT * FROM " . TAX_DB_PREFIX . TAX_TAXONOMY_TABLE_NAME .
-                        ((isset($_GET['data']['taxId']) && intval($_GET['data']['taxId']) !== 0) ? " WHERE id=" . intval($_GET['data']['taxId']) : ''));
-                } else {
-                    //we're grabbing by postId
-                    $taxonomies = $wpdb->get_results("SELECT * FROM " . TAX_DB_PREFIX . TAX_TAXONOMY_RELATIONSHIP_TABLE_NAME .
-                        " r INNER JOIN " . TAX_DB_PREFIX . TAX_TAXONOMY_TABLE_NAME . " t ON r.taxonomy_id=t.id WHERE post_type_id=" . intval($_GET['data']['postId']) . " AND r.associated=1 AND t.active=1" .
-                        ((isset($_GET['data']['taxId']) && intval($_GET['data']['taxId']) !== 0) ? " AND taxonomy_id=" . intval($_GET['data']['taxId']) : ''));
-                }
+        } elseif ($_SERVER['REQUEST_METHOD'] === 'GET') {
+            //grab taxonomy types postId, taxId
+            if (!isset($_GET['data']['postId']) || intval($_GET['data']['postId']) === 0) {
+                //we're grabbing everything for the admin panel
+                $taxonomies = $wpdb->get_results("SELECT * FROM " . TAX_DB_PREFIX . TAX_TAXONOMY_TABLE_NAME .
+                    ((isset($_GET['data']['taxId']) && intval($_GET['data']['taxId']) !== 0) ? " WHERE id=" . intval($_GET['data']['taxId']) : ''));
             } else {
-                //grab taxonomies
-                if (!isset($_GET['data']['taxId'])) {
-                    if (!isset($_GET['data']['taxType'])) {
-                        $taxonomies = $wpdb->get_results("SELECT * FROM " . $wpdb->prefix . "terms");
-                    } else {
-                        $taxonomies = $wpdb->get_results("SELECT * FROM " . $wpdb->prefix . "term_taxonomy" . " RIGHT JOIN " . $wpdb->prefix . "terms" .
-                            " ON " . $wpdb->prefix . "term_taxonomy.term_id=" . $wpdb->prefix . "terms.term_id" . " WHERE " . $wpdb->prefix . "term_taxonomy.taxonomy=\"" . $_GET['data']['taxType'] . "\"");
-                    }
-                } else {
-                    $taxonomies = $wpdb->get_results("SELECT * FROM " . $wpdb->prefix . "terms" . " WHERE id=" . intval($_GET['data']['taxId']));
-                }
+                //we're grabbing by postId
+                $taxonomies = $wpdb->get_results("SELECT * FROM " . TAX_DB_PREFIX . TAX_TAXONOMY_RELATIONSHIP_TABLE_NAME .
+                    " r INNER JOIN " . TAX_DB_PREFIX . TAX_TAXONOMY_TABLE_NAME . " t ON r.taxonomy_id=t.id WHERE post_type_id=" . intval($_GET['data']['postId']) . " AND r.associated=1 AND t.active=1" .
+                    ((isset($_GET['data']['taxId']) && intval($_GET['data']['taxId']) !== 0) ? " AND taxonomy_id=" . intval($_GET['data']['taxId']) : ''));
             }
 
             $response->success = true;
             $response->code = 200;
             $response->message = 'Custom Taxonomies Acquired!';
             $response->data = $taxonomies;
-        } catch (Exception $e) {
-            $response->success = false;
-            $response->code = $e->getCode();
-            $response->message = $e->getMessage();
+        } else {
+            throw new \Exception('Invalid Request', 400);
         }
+    } catch (\Exception $e) {
+        $response->success = false;
+        $response->code = $e->getCode();
+        $response->message = $e->getMessage();
     }
 
     wp_send_json($response);
@@ -334,7 +258,8 @@ function wp_ajax_tax_relationships(): void
 /**
  * @throws Exception
  */
-function updateRelationShips () {
+function updateRelationShips()
+{
     global $wpdb;
 
     try {
@@ -362,6 +287,7 @@ function updateRelationShips () {
         throw new Exception($e);
     }
 }
+
 /**
  * @throws Exception
  */
@@ -394,8 +320,8 @@ function get_tax_taxonomy_post_types(int $id)
     try {
         $data = [];
 
-        foreach($wpdb->get_results("SELECT name FROM " . TAX_DB_PREFIX . TAX_TAXONOMY_RELATIONSHIP_TABLE_NAME . " RIGHT JOIN " . TAX_DB_PREFIX . TAX_POST_TABLE_NAME . " on " .
-        TAX_DB_PREFIX . TAX_TAXONOMY_RELATIONSHIP_TABLE_NAME . ".post_type_id = " . TAX_DB_PREFIX . TAX_POST_TABLE_NAME . ".ID WHERE " . TAX_DB_PREFIX . TAX_TAXONOMY_RELATIONSHIP_TABLE_NAME . ".taxonomy_id = " . $id . " AND associated=1") as $post) {
+        foreach ($wpdb->get_results("SELECT name FROM " . TAX_DB_PREFIX . TAX_TAXONOMY_RELATIONSHIP_TABLE_NAME . " RIGHT JOIN " . TAX_DB_PREFIX . TAX_POST_TABLE_NAME . " on " .
+            TAX_DB_PREFIX . TAX_TAXONOMY_RELATIONSHIP_TABLE_NAME . ".post_type_id = " . TAX_DB_PREFIX . TAX_POST_TABLE_NAME . ".ID WHERE " . TAX_DB_PREFIX . TAX_TAXONOMY_RELATIONSHIP_TABLE_NAME . ".taxonomy_id = " . $id . " AND associated=1") as $post) {
             array_push($data, mb_strtolower($post->name));
         }
 

@@ -30,8 +30,9 @@
   const getPostTypes = function () {
     //console.log('getPostTypes');
 
-    $.get(TAX_AJAX_URL, {
-      action: 'tax_posts',
+    $.get(TAX_AJAX.url, {
+      action: 'tax_shortcode_posts',
+      _wpnonce: TAX_AJAX.nonce,
       data: {
         'postId': POSTTYPE,
       }
@@ -71,8 +72,9 @@
   const getTaxonomyTypes = function () {
     //console.log('getTaxonomyTypes');
 
-    $.get(TAX_AJAX_URL, {
-      action: 'tax_taxonomy',
+    $.get(TAX_AJAX.url, {
+      action: 'tax_shortcode_taxonomy',
+      _wpnonce: TAX_AJAX.nonce,
       data: {
         'taxId': TAXONOMIES.split(','),
         'postId': POSTTYPE
@@ -91,8 +93,9 @@
   const getTaxonomies = function (tType) {
     //console.log('getTaxonomies');
 
-    $.get(TAX_AJAX_URL, {
-      action: 'tax_taxonomy',
+    $.get(TAX_AJAX.url, {
+      action: 'tax_shortcode_taxonomy',
+      _wpnonce: TAX_AJAX.nonce,
       data: {
         'isTax': true,
         'taxType': tType.name
@@ -133,8 +136,9 @@
   const getPosts = function () {
     //console.log('getPosts');
 
-    $.get(TAX_AJAX_URL, {
-      action: 'tax_posts',
+    $.get(TAX_AJAX.url, {
+      action: 'tax_shortcode_posts',
+      _wpnonce: TAX_AJAX.nonce,
       data: {
         isPost: true,
         taxonomyId: $('.tax-select').map(function() {

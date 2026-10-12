@@ -11,9 +11,13 @@
 namespace taxonomous;
 
 //load classes and configs (namespace not required since we're calling via their literal directory
+use function taxonomous\util\wp_ajax_tax_shortcode_posts;
+use function taxonomous\util\wp_ajax_tax_shortcode_taxonomy;
+
 require_once(dirname(__FILE__) . DIRECTORY_SEPARATOR . 'taxonomousConfig.php');
 require_once(TAX_UTIL_DIR_PATH . DIRECTORY_SEPARATOR . 'tax-db.php');
 require_once(TAX_UTIL_DIR_PATH . DIRECTORY_SEPARATOR . 'tax-ajax.php');
+require_once(TAX_UTIL_DIR_PATH . DIRECTORY_SEPARATOR . 'tax-shortcode-ajax.php');
 
 //hooks
 register_activation_hook(__FILE__, 'tax_activate');
@@ -26,10 +30,18 @@ add_action('admin_menu', TAX_ROOT_NAMESPACE . 'tax_admin_menu');
 add_action('admin_enqueue_scripts', TAX_ROOT_NAMESPACE . 'tax_enqueue_scripts');     //for front end
 add_action('wp_enqueue_scripts', TAX_ROOT_NAMESPACE . 'tax_enqueue_scripts');        //for back end
 
-//ajax actions
+//administrative ajax actions
 add_action('wp_ajax_tax_posts', TAX_UTIL_NAMESPACE . 'wp_ajax_tax_posts');
 add_action('wp_ajax_tax_taxonomy', TAX_UTIL_NAMESPACE . 'wp_ajax_tax_taxonomy');
 add_action('wp_ajax_tax_relationships', TAX_UTIL_NAMESPACE . 'wp_ajax_tax_relationships');
+
+//shortcode ajax actions
+add_action('wp_ajax_tax_shortcode_posts', TAX_UTIL_NAMESPACE . 'wp_ajax_tax_shortcode_posts');
+add_action('wp_ajax_nopriv_tax_shortcode_posts', TAX_UTIL_NAMESPACE . 'wp_ajax_tax_shortcode_posts');
+add_action('wp_ajax_tax_shortcode_taxonomy', TAX_UTIL_NAMESPACE . 'wp_ajax_tax_shortcode_taxonomy');
+add_action('wp_ajax_nopriv_tax_shortcode_taxonomy', TAX_UTIL_NAMESPACE . 'wp_ajax_tax_shortcode_taxonomy');
+
+//shortcode actions
 
 /**
  * @throws Exception

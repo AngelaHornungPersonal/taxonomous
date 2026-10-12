@@ -13,7 +13,7 @@
 $presentation = intval($atts[1]);
 ?>
 <script>
-  TAX_AJAX_URL = '<?php echo esc_url(admin_url('admin-ajax.php')); ?>';
+  //TAX_AJAX_URL = '<?php //echo esc_url(admin_url('admin-ajax.php')); ?>';
   PRESENTATION = '<?php echo intval($atts[1]); ?>';
   DARKMODE = '<?php echo intval($atts[2]); ?>';
   POSTTYPE = '<?php echo intval($atts[3]); ?>';

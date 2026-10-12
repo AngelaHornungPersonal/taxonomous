@@ -14,8 +14,9 @@
   };
 
   const getPosts = function () {
-    $.get(TAX_AJAX_URL, {
+    $.get(TAX_POST_AJAX.url, {
       action: 'tax_posts',
+      _wpnonce: TAX_POST_AJAX.nonce,
     }, function (response) {
       if (response.success === true) {
         //shoot warning if not
@@ -33,7 +34,7 @@
     $postsTable.html("");
 
     $.each(posts, function(index, post){
-      $postsTable.append('<tr id="row-' + post.id + '">' +
+      $postsTable.append('<tr id="row-' + post.id + '"><form id="edit-post-' + post.id + '">' +
         '<td>' + post.id + '</td>' +
         '<td><input class="post-edit" id="name-' + post.id +'" type="text" value="' + post.name + '"></td>' +
         '<td><input class="post-edit" id="title-' + post.id +'" type="checkbox" ' + ((parseInt(post.title) === 1) ? 'checked' : '') + '></td>' +
@@ -42,8 +43,9 @@
         '<td><input class="post-edit" id="thumbnail-' + post.id +'" type="checkbox" ' + ((parseInt(post.thumbnail) === 1) ? 'checked' : '') + '></td>' +
         '<td><input class="post-edit" id="excerpt-' + post.id +'" type="checkbox" ' + ((parseInt(post.excerpt) === 1) ? 'checked' : '') + '></td>' +
         '<td><input class="post-edit" id="pageAttributes-' + post.id +'" type="checkbox" ' + ((parseInt(post.pageAttributes) === 1) ? 'checked' : '') + '></td>' +
-        '<td><input class="post-edit" id="active-' + post.id +'" type="checkbox" ' + ((parseInt(post.active) === 1) ? 'checked' : '') + '></td>' +
-        '</tr>');
+        '<td><input class="post-edit" id="active-' + post.id +'" type="checkbox" ' + ((parseInt(post.active) === 1) ? 'checked' : '') + '>' +
+        '<?php wp_nonce_field(\'edit-post\' . ' + post.id + '); ?></td>' +
+        '</form></tr>');
     });
 
     setEvents();
@@ -60,13 +62,14 @@
   }
 
   const editPost = async function (e) {
-    $.post(TAX_AJAX_URL, {
+    $.post(TAX_POST_AJAX.url, {
       action: 'tax_posts',
+      _wpnonce: TAX_POST_AJAX.nonce,
       data: {
         'post': e.currentTarget.id.split('-')[1],
         'item': e.currentTarget.id.split('-')[0],
         'value': ((e.currentTarget.id.split('-')[0] === 'name') ? e.currentTarget.value :
-          ((e.currentTarget.checked) ? 1 : 0))
+          ((e.currentTarget.checked) ? 1 : 0)),
       }
     }, function (response) {
       if (response.success === true) {
@@ -85,8 +88,9 @@
   const newPost = function (e) {
     e.preventDefault();
 
-    $.post(TAX_AJAX_URL, {
+    $.post(TAX_POST_AJAX.url, {
       action: 'tax_posts',
+      _wpnonce: TAX_POST_AJAX.nonce,
       data: $postsForm.serializeObject(),
     }, function (response) {
       if (response.success === true) {

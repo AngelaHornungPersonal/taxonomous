@@ -10,12 +10,12 @@
    */
 
   const init = function () {
-    //console.log('init');
-
     $formGroup = $('#form-group');
     $bodyGroup = $('#body-group');
 
-    //console.log(TAXONOMIES);
+    //show loader
+    $('#posts-loader').removeClass('is-hidden');
+    $('#posts-container').addClass('is-hidden').empty();
 
     getPostTypes();
     if (PRESENTATION != 0) {
@@ -179,6 +179,8 @@
         }
       });
     }
+
+    $('#posts-loader').fadeOut(200);
   }
 
   $(document).ready(init);

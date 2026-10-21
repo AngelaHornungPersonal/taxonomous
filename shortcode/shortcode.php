@@ -22,6 +22,7 @@ $presentation = intval($atts[1]);
 </script>
 <div class="row">
     <?php
+    wp_enqueue_style('tax-loader-css');
     switch ($style) {
         case "grid":
             include 'listicals/grid/grid.php';

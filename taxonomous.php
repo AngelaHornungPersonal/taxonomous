@@ -100,6 +100,9 @@ function tax_enqueue_scripts() : void
     wp_enqueue_style('tax-toastr-css', TAX_ASSETS_URL . '/toastr/build/toastr.css');
     wp_enqueue_script('tax-toastr-js', TAX_ASSETS_URL . '/toastr/build/toastr.min.js');
 
+    /* loader */
+    wp_register_style('tax-loader-css', TAX_ASSETS_URL . '/loader/loader.css');
+
     /* admin js */
     //wp_register_script('tax-admin-js', TAX_ADMIN_URL . '/admin.js');
     wp_register_script('tax-form-js', TAX_ADMIN_URL . '/partial/forms/forms.js');

@@ -119,10 +119,10 @@
       data: {
         isPost: true,
         taxonomyId: $('.tax-select').map(function() {
-          return (($(this).val() !== '0') ? $(this).val():null);
+          return (($(this).val() !== '0') ? $(this).val():0);
         }).get(),
         postType: $('.post-select').map(function() {
-          return (($(this).val() !== '0') ? $(this).val():POSTTYPE);
+          return (($(this).val() !== '0') ? $(this).val():POSTTYPES);
         }).get(),
       }
     }, function (response) {

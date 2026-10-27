@@ -1,22 +1,20 @@
 (function ($) {
-  let $taxonomyTable, $taxonomyForm, $taxonomySubmit, $taxonomyName;
   let options = '';
 
   const pageInit = function () {
-    //init variables
-    $taxonomyTable = $('#taxonomyTable');
-    $taxonomyForm = $('#taxonomy-form');
-    $taxonomySubmit = $('#taxonomy-submit');
-    $taxonomyName = $('#taxonomy-name');
+    //listeners
+    $(document).off('change', '.tax-edit').on('change', '.tax-edit', editTaxonomy);
+    $(document).off('click', '.tax-delete').on('click', '.tax-delete', editTaxonomy);
+    $(document).off('change', '.tax-select').on('change', '.tax-select', editRelationship);
 
     //actions
-    $taxonomySubmit.on('click', newTaxonomy);
+    $('#taxonomy-submit').on('click', newTaxonomy);
     getTaxonomies();
   };
 
   const getTaxonomies = function () {
     $.get(TAX_TAXONOMY_AJAX.url, {
-      action: 'tax_taxonomy',
+      action: 'tax_taxonomy_types',
       _wpnonce: TAX_TAXONOMY_AJAX.nonce,
     }, function (response) {
       if (response.success === true) {
@@ -31,7 +29,7 @@
   };
 
   const buildTaxonomyTable = function (taxonomies) {
-    $taxonomyTable.html('');
+    $('#taxonomyTable').html('');
 
     $.each(taxonomies, function (i, taxonomy) {
       //get relationships & build options
@@ -45,11 +43,12 @@
         if (response.success === true) {
           options = '';
           $.each(response.data, function (i, option) {
+            console.log(option);
             options += '<option value="' + option.id + '" ' + ((parseInt(option.associated) === 1) ? 'selected' : '') + '>' + option.name + '</option>';
           });
 
           //build table
-          $taxonomyTable.append('<tr id="row-' + taxonomy.id + '">' +
+          $('#taxonomyTable').append('<tr id="row-' + taxonomy.id + '">' +
             '<td>' + taxonomy.id + '</td>' +
             '<td><input class="tax-edit" type="text" id="name-' + taxonomy.id + '" name="name-' + taxonomy.id + '" value="' + taxonomy.name + '"></td>' +
             '<td><select id="select-' + taxonomy.id + '" class="form-select tax-select" multiple>' + options + '</select></td>' +
@@ -57,8 +56,6 @@
             'name="hierarchical-' + taxonomy.id + '" ' + ((parseInt(taxonomy.hierarchical) === 1) ? 'checked' : '') + '></td>' +
             '<td><input class="tax-edit" type="checkbox" id="active-' + taxonomy.id + '" name="active-' + taxonomy.id + '" ' + ((parseInt(taxonomy.active) === 1) ? 'checked' : '') + '></td>' +
             '</tr>');
-
-          setEvents();
         } else {
           toastr.error(response.message);
         }
@@ -66,19 +63,9 @@
     });
   };
 
-  const setEvents = function () {
-    $('.tax-edit').off('change');
-    $('.tax-delete').off('click');
-    $('.tax-select').off('change');
-
-    $('.tax-edit').on('change', editTaxonomy);
-    $('.tax-delete').on('click', editTaxonomy);
-    $('.tax-select').on('change', editPost);
-  };
-
   const editTaxonomy = function (e) {
     $.post(TAX_TAXONOMY_AJAX.url, {
-      action: 'tax_taxonomy',
+      action: 'tax_taxonomy_types',
       _wpnonce: TAX_TAXONOMY_AJAX.nonce,
       data: {
         'taxonomy': e.currentTarget.id.split('-')[1],
@@ -95,17 +82,32 @@
     });
   };
 
-  const editPost = function (e) {
-    console.log(e);
+  const newTaxonomy = function (e) {
+    e.preventDefault();
+
+    $.post(TAX_TAXONOMY_AJAX.url, {
+      action: 'tax_taxonomy_types',
+      _wpnonce: TAX_TAXONOMY_AJAX.nonce,
+      data: $('#taxonomy-form').serializeObject(),
+    }, function (response) {
+      if (response.success === true) {
+        $('#taxonomy-name').val('');
+        toastr.success(response.message);
+        getTaxonomies();
+      } else {
+        toastr.error(response.message);
+      }
+    });
+  };
+
+  const editRelationship = function (e) {
+    e.preventDefault();
 
     let rels = [];
-    console.log(e.currentTarget.id.split('-')[1]);
 
     $.each(e.currentTarget.childNodes, function (key, option) {
-      rels.push([e.currentTarget.id.split('-')[1], option.value, ((option.selected === true) ? 1 : 0)]);
+      rels.push([option.value, ((option.selected === true) ? 1 : 0)]);
     });
-
-    console.log(rels);
 
     $.post(TAX_TAXONOMY_AJAX.url, {
       action: 'tax_relationships',
@@ -116,24 +118,6 @@
     }, function (response) {
       if (response.success === true) {
         toastr.success(response.message);
-      } else {
-        toastr.error(response.message);
-      }
-    });
-  };
-
-  const newTaxonomy = function (e) {
-    e.preventDefault();
-
-    $.post(TAX_TAXONOMY_AJAX.url, {
-      action: 'tax_taxonomy',
-      _wpnonce: TAX_TAXONOMY_AJAX.nonce,
-      data: $taxonomyForm.serializeObject(),
-    }, function (response) {
-      if (response.success === true) {
-        $taxonomyName.val('');
-        toastr.success(response.message);
-        getTaxonomies();
       } else {
         toastr.error(response.message);
       }

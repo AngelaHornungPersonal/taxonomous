@@ -11,9 +11,13 @@
 namespace taxonomous;
 
 //load classes and configs (namespace not required since we're calling via their literal directory
+use function taxonomous\util\tax_activate_db;
+use function taxonomous\util\wp_ajax_tax_post_types;
+use function taxonomous\util\wp_ajax_tax_relationships;
 use function taxonomous\util\wp_ajax_tax_shortcode_posts;
 use function taxonomous\util\wp_ajax_tax_shortcode_taxonomy;
 use function taxonomous\util\wp_ajax_tax_shortcode_taxonomy_type;
+use function taxonomous\util\wp_ajax_tax_taxonomy_types;
 
 require_once(dirname(__FILE__) . DIRECTORY_SEPARATOR . 'taxonomousConfig.php');
 require_once(TAX_UTIL_DIR_PATH . DIRECTORY_SEPARATOR . 'tax-db.php');
@@ -21,9 +25,9 @@ require_once(TAX_UTIL_DIR_PATH . DIRECTORY_SEPARATOR . 'tax-ajax.php');
 require_once(TAX_UTIL_DIR_PATH . DIRECTORY_SEPARATOR . 'tax-shortcode-ajax.php');
 
 //hooks
-register_activation_hook(__FILE__, 'tax_activate');
-register_deactivation_hook(__FILE__, 'tax_deactivate');
-register_uninstall_hook(__FILE__, 'tax_uninstall');
+register_activation_hook(__FILE__, TAX_ROOT_NAMESPACE . 'tax_activate');
+register_deactivation_hook(__FILE__, TAX_ROOT_NAMESPACE . 'tax_deactivate');
+register_uninstall_hook(__FILE__, TAX_ROOT_NAMESPACE . 'tax_uninstall');
 
 //wordpress actions
 add_action('init', TAX_ROOT_NAMESPACE . 'tax_init');
@@ -32,8 +36,8 @@ add_action('admin_enqueue_scripts', TAX_ROOT_NAMESPACE . 'tax_enqueue_scripts');
 add_action('wp_enqueue_scripts', TAX_ROOT_NAMESPACE . 'tax_enqueue_scripts');        //for back end
 
 //administrative ajax actions
-add_action('wp_ajax_tax_posts', TAX_UTIL_NAMESPACE . 'wp_ajax_tax_posts');
-add_action('wp_ajax_tax_taxonomy', TAX_UTIL_NAMESPACE . 'wp_ajax_tax_taxonomy');
+add_action('wp_ajax_tax_post_types', TAX_UTIL_NAMESPACE . 'wp_ajax_tax_post_types');
+add_action('wp_ajax_tax_taxonomy_types', TAX_UTIL_NAMESPACE . 'wp_ajax_tax_taxonomy_types');
 add_action('wp_ajax_tax_relationships', TAX_UTIL_NAMESPACE . 'wp_ajax_tax_relationships');
 
 //shortcode ajax actions
@@ -53,7 +57,7 @@ add_action('wp_ajax_nopriv_tax_shortcode_taxonomy_type', TAX_UTIL_NAMESPACE . 'w
  */
 function tax_activate(): void
 {
-    if (!tax_activate_db()) {
+    if (!\taxonomous\util\tax_activate_db()) {
         throw new Exception('DB failed to initialize');
     }
 }
@@ -67,9 +71,12 @@ function tax_deactivate() : void
     }
 }
 
+/**
+ * @throws \Exception
+ */
 function tax_init() : void
 {
-    foreach (\taxonomous\util\get_tax_posts() as $post) {
+    foreach (\taxonomous\util\get_tax_post_types() as $post) {
         register_post_type($post->name, array(
                 'labels' => array('name' => $post->name . 's', 'singular_name' => $post->name, 'menu_name' => $post->name . 's', 'add_new' => 'Add New ' . $post->name, 'add_new_item' => 'Add New ' . $post->name, 'new_item' => 'New ' . $post->name, 'edit_item' => 'Edit ' . $post->name, 'view_item' => 'View ' . $post->name, 'all_items' => 'All ' . $post->name . 's'),
                 'public' => true,
@@ -80,7 +87,7 @@ function tax_init() : void
         ));
     }
 
-    foreach (\taxonomous\util\get_tax_taxonomies() as $tax) {
+    foreach (\taxonomous\util\get_tax_taxonomy_types() as $tax) {
         register_taxonomy($tax->name, \taxonomous\util\get_tax_taxonomy_post_types($tax->id), array(
                 'labels' => array('name' => $tax->name, 'singular_name' => $tax->name, 'menu_name' => $tax->name, 'add_new' => 'Add New ' . $tax->name, 'add_new_item' => 'Add New ' . $tax->name, 'new_item' => 'New ' . $tax->name, 'edit_item' => 'Edit ' . $tax->name, 'view_item' => 'View ' . $tax->name, 'all_items' => 'All ' . $tax->name),
                 'hierarchical' => true,

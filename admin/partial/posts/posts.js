@@ -1,21 +1,14 @@
 (function ($) {
-  let $postsTable, $postsForm, $formSubmit, $postTitle;
 
   const pageInit = function () {
-    //init variables
-    $postsTable = $('#postsTable');
-    $postsForm = $('#post-form');
-    $postTitle = $('#post-name');
-    $formSubmit = $('#post-submit');
-
     //actions
-    $formSubmit.on('click', newPost);
+    $('#post-submit').on('click', newPost);
     getPosts();
   };
 
   const getPosts = function () {
     $.get(TAX_POST_AJAX.url, {
-      action: 'tax_posts',
+      action: 'tax_post_types',
       _wpnonce: TAX_POST_AJAX.nonce,
     }, function (response) {
       if (response.success === true) {
@@ -31,10 +24,10 @@
   }
 
   const buildPostsTable = function (posts) {
-    $postsTable.html("");
+    $('#postsTable').html("");
 
     $.each(posts, function(index, post){
-      $postsTable.append('<tr id="row-' + post.id + '"><form id="edit-post-' + post.id + '">' +
+      $('#postsTable').append('<tr id="row-' + post.id + '"><form id="edit-post-' + post.id + '">' +
         '<td>' + post.id + '</td>' +
         '<td><input class="post-edit" id="name-' + post.id +'" type="text" value="' + post.name + '"></td>' +
         '<td><input class="post-edit" id="title-' + post.id +'" type="checkbox" ' + ((parseInt(post.title) === 1) ? 'checked' : '') + '></td>' +
@@ -63,13 +56,13 @@
 
   const editPost = async function (e) {
     $.post(TAX_POST_AJAX.url, {
-      action: 'tax_posts',
+      action: 'tax_post_types',
       _wpnonce: TAX_POST_AJAX.nonce,
       data: {
         'post': e.currentTarget.id.split('-')[1],
         'item': e.currentTarget.id.split('-')[0],
         'value': ((e.currentTarget.id.split('-')[0] === 'name') ? e.currentTarget.value :
-          ((e.currentTarget.checked) ? 1 : 0)),
+          ((e.currentTarget.checked) ? 1 : 0))
       }
     }, function (response) {
       if (response.success === true) {
@@ -78,23 +71,18 @@
         toastr.error(response.message);
       }
     });
-
-    //if one was deleted, reload the entire table
-    if (e.currentTarget.id.split('-')[0] === 'delete') {
-      $('#row-' + e.currentTarget.id.split('-')[1]).remove();
-    }
   }
 
   const newPost = function (e) {
     e.preventDefault();
 
     $.post(TAX_POST_AJAX.url, {
-      action: 'tax_posts',
+      action: 'tax_post_types',
       _wpnonce: TAX_POST_AJAX.nonce,
-      data: $postsForm.serializeObject(),
+      data: $('#post-form').serializeObject(),
     }, function (response) {
       if (response.success === true) {
-        $postTitle.val('');
+        $('#post-name').val('');
         toastr.success(response.message);
         getPosts();
       } else {

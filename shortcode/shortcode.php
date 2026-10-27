@@ -10,20 +10,19 @@
  * [4-beyond]: taxonomy ids (0: all)
  */
 
-$presentation = intval($atts[1]);
+//[taxonomous grid 1 0 1 1 2 3 4 5 6]
 ?>
 <script>
-  //TAX_AJAX_URL = '<?php //echo esc_url(admin_url('admin-ajax.php')); ?>';
-  PRESENTATION = '<?php echo intval($atts[1]); ?>';
-  DARKMODE = '<?php echo intval($atts[2]); ?>';
-  POSTTYPE = '<?php echo intval($atts[3]); ?>';
-
-  TAXONOMIES = '<?php echo implode(',', array_slice($atts, 4, sizeof($atts))); ?>';
+  STYLE = '<?php echo $atts['style']; ?>';
+  FILTERS = '<?php echo ($atts['filters'] == 'true') ? 1 : 0;?>';
+  DARKMODE = '<?php echo ($atts['dark'] == true) ? 1 : 0; ?>';
+  POSTTYPES = '<?php echo $atts['posttypes']; ?>';
+  TAXONOMYTYPES = '<?php echo $atts['taxonomytypes']; ?>';
 </script>
 <div class="row">
     <?php
     wp_enqueue_style('tax-loader-css');
-    switch ($style) {
+    switch ($atts['style']) {
         case "grid":
             include 'listicals/grid/grid.php';
             wp_enqueue_script('tax-grid-js');

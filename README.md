@@ -11,6 +11,7 @@ product catalog.</p>
 <li>Add custom loader colors & text managed by users.</li>
 <li>Implement the paging of large post lists and only load whats needed per post page (think Amazon).</li>
 <li>Implement "infinite" taxonomy parameters</li>
+<li>Make sure all CSS calls are to our bootstrap files</li>
 </ul>
 
 <h2>Paid Release To Do List</h2>

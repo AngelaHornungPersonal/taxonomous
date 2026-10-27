@@ -4,6 +4,52 @@ namespace taxonomous\util;
 
 use stdClass;
 
+/*
+ * todo
+ * 1.) Separate post & taxonomy type functions
+ * 2.) Rewrite methods for efficiency (aka clean up your previous slop)
+ *
+ * get posts is the remaining function which needs to be rewritten, plus some javascript on grid.js
+ */
+
+/**
+ * @throws \Exception (good)
+ */
+function wp_ajax_tax_shortcode_post_types(): void
+{
+    check_ajax_referer('tax_shortcode', '_wpnonce');
+
+    global $wpdb;
+    $response = new stdClass();
+
+    try {
+        if ($_SERVER['REQUEST_METHOD'] == 'GET') {
+            if (!isset($_GET['data']['postTypes'])) {
+                throw new \Exception("Invalid Arguments", 422);
+            }
+
+            $conditional = (intval($_GET['data']['postTypes']) !== 0) ? ' WHERE id in (' . sanitize_text_field($_GET['data']['postTypes']) . ')' : '';
+            $data = $wpdb->get_results($wpdb->prepare("SELECT * FROM " . TAX_DB_PREFIX . TAX_POST_TABLE_NAME . $conditional));
+
+            $response->data = $data;
+            $response->success = true;
+            $response->code = 200;
+            $response->message = "Post Types Acquired";
+        } else {
+            throw new \Exception('Invalid Request', 400);
+        }
+    } catch (\Exception $e) {
+        $response->success = false;
+        $response->code = $e->getCode();
+        $response->message = $e->getMessage();
+    }
+
+    wp_send_json($response);
+}
+
+/**
+ * @throws \Exception (re-work)
+ */
 function wp_ajax_tax_shortcode_posts(): void
 {
     check_ajax_referer('tax_shortcode', '_wpnonce');
@@ -61,6 +107,48 @@ function wp_ajax_tax_shortcode_posts(): void
     wp_send_json($response);
 }
 
+/**
+ * @throws \Exception (good)
+ */
+function wp_ajax_tax_shortcode_taxonomy_type(): void
+{
+    check_ajax_referer('tax_shortcode', '_wpnonce');
+
+    global $wpdb;
+    $response = new stdClass();
+
+    try {
+        if ($_SERVER['REQUEST_METHOD'] == 'GET') {
+            if (!isset($_GET['data']['postTypes']) || !isset($_GET['data']['taxonomyTypes'])) {
+                throw new \Exception("Invalid Arguments", 422);
+            }
+
+            //if postType, then and postType if not return nothing
+            $conditional = ((intval($_GET['data']['postTypes']) !== 0) ? ' AND R.post_type_id IN (' . $_GET['data']['postTypes'] . ')': '') .
+                //if taxType, then and taxType, if not return nothing
+                ((intval($_GET['data']['taxonomyTypes']) !== 0) ? ' AND R.taxonomy_id IN (' . $_GET['data']['taxonomyTypes'] . ')' : '');
+
+            $data = $wpdb->get_results($wpdb->prepare("SELECT DISTINCT T.id, name FROM " . TAX_DB_PREFIX . TAX_TAXONOMY_RELATIONSHIP_TABLE_NAME
+                . " AS R LEFT JOIN " . TAX_DB_PREFIX . TAX_TAXONOMY_TABLE_NAME . " AS T ON R.taxonomy_id = T.id WHERE R.associated=1 AND T.active=1 " . $conditional));
+
+            $response->success = true;
+            $response->message = "Got Taxonomy Types";
+            $response->data = $data;
+        } else {
+            throw new \Exception("Invalid Request", 400);
+        }
+    } catch (\Exception $e) {
+        $response->success = false;
+        $response->code = $e->getCode();
+        $response->message = $e->getMessage();
+    }
+
+    wp_send_json($response);
+}
+
+/**
+ * @throws \Exception (good)
+ */
 function wp_ajax_tax_shortcode_taxonomy(): void
 {
     check_ajax_referer('tax_shortcode', '_wpnonce');
@@ -69,33 +157,13 @@ function wp_ajax_tax_shortcode_taxonomy(): void
     $response = new stdClass();
 
     try {
-
         if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-            if (!isset($_GET['data']['isTax'])) {
-                //grab taxonomy types postId, taxId
-                if (!isset($_GET['data']['postId']) || intval($_GET['data']['postId']) === 0) {
-                    //we're grabbing everything for the admin panel
-                    $taxonomies = $wpdb->get_results("SELECT * FROM " . TAX_DB_PREFIX . TAX_TAXONOMY_TABLE_NAME .
-                        ((isset($_GET['data']['taxId']) && intval($_GET['data']['taxId']) !== 0) ? " WHERE id=" . intval($_GET['data']['taxId']) : ''));
-                } else {
-                    //we're grabbing by postId
-                    $taxonomies = $wpdb->get_results("SELECT * FROM " . TAX_DB_PREFIX . TAX_TAXONOMY_RELATIONSHIP_TABLE_NAME .
-                        " r INNER JOIN " . TAX_DB_PREFIX . TAX_TAXONOMY_TABLE_NAME . " t ON r.taxonomy_id=t.id WHERE post_type_id=" . intval($_GET['data']['postId']) . " AND r.associated=1 AND t.active=1" .
-                        ((isset($_GET['data']['taxId']) && intval($_GET['data']['taxId']) !== 0) ? " AND taxonomy_id=" . intval($_GET['data']['taxId']) : ''));
-                }
-            } else {
-                //grab taxonomies
-                if (!isset($_GET['data']['taxId'])) {
-                    if (!isset($_GET['data']['taxType'])) {
-                        $taxonomies = $wpdb->get_results("SELECT * FROM " . $wpdb->prefix . "terms");
-                    } else {
-                        $taxonomies = $wpdb->get_results("SELECT * FROM " . $wpdb->prefix . "term_taxonomy" . " RIGHT JOIN " . $wpdb->prefix . "terms" .
-                            " ON " . $wpdb->prefix . "term_taxonomy.term_id=" . $wpdb->prefix . "terms.term_id" . " WHERE " . $wpdb->prefix . "term_taxonomy.taxonomy=\"" . $_GET['data']['taxType'] . "\"");
-                    }
-                } else {
-                    $taxonomies = $wpdb->get_results("SELECT * FROM " . $wpdb->prefix . "terms" . " WHERE id=" . intval($_GET['data']['taxId']));
-                }
+            if (!isset($_GET['data']['taxType'])) {
+               throw new \Exception('Invalid Arguments', 422);
             }
+
+            $taxonomies = $wpdb->get_results("SELECT * FROM " . $wpdb->prefix . "term_taxonomy" . " RIGHT JOIN " . $wpdb->prefix . "terms" .
+                " ON " . $wpdb->prefix . "term_taxonomy.term_id=" . $wpdb->prefix . "terms.term_id" . " WHERE " . $wpdb->prefix . "term_taxonomy.taxonomy=\"" . $_GET['data']['taxType'] . "\"");
 
             $response->success = true;
             $response->code = 200;

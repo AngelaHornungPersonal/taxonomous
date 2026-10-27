@@ -11,7 +11,7 @@ wp_localize_script('tax-grid-js', 'TAX_AJAX', [
             <div class="spinner"></div>
             <p class="loader-text">Loading content...</p>
         </div>
-        <div class="form-group row" id="form-group" <?php echo((intval($atts[1]) === 0) ? 'hidden' : ''); ?>>
+        <div class="form-group row" id="form-group">
             <!-- dynamically generated & behaviors applied -->
         </div>
     </div>

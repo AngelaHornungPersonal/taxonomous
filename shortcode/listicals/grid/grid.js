@@ -1,14 +1,6 @@
 (function ($) {
   let $formGroup, $bodyGroup;
 
-  /**
-   * ATTS array breakdown for js
-   * [0]: present the taxonomy select filters (1: yes, 0: no) (our zero)
-   * [1]: dark mode (1: yes, 0: no)
-   * [2]: post type id (0: all)
-   * [3-beyond]: taxonomy ids, any associated taxonomy not listed will appear with all its children
-   */
-
   const init = function () {
     $formGroup = $('#form-group');
     $bodyGroup = $('#body-group');
@@ -17,24 +9,20 @@
     $('#posts-loader').removeClass('is-hidden');
     $('#posts-container').addClass('is-hidden').empty();
 
-    getPostTypes();
-    if (PRESENTATION != 0) {
-      getTaxonomyTypes();
-    } else {
-      //calls getPosts after
-      setEvents();
-    }
+    //temporary
+    $('#posts-loader').fadeOut(200);
+
+    //don't load select content if we're not presenting the select boxes
+    ((FILTERS == 0) ? getPosts():getPostTypes());
   };
 
   /** Post Types Management **/
   const getPostTypes = function () {
-    //console.log('getPostTypes');
-
     $.get(TAX_AJAX.url, {
-      action: 'tax_shortcode_posts',
+      action: 'tax_shortcode_post_types',
       _wpnonce: TAX_AJAX.nonce,
       data: {
-        'postId': POSTTYPE,
+        'postTypes': POSTTYPES,  //even if not 0, we can grab the exact post types
       }
     }, function (response) {
       if (response.success === true) {
@@ -46,41 +34,39 @@
   };
 
   const postTypeInit = function (data) {
-    //console.log('postTypeInit');
+    $formGroup.append('<select id="post-type-select" class="is-hidden">' +
+      '<option class=\'placeholder\' value="0" selected>Select A Post Type</option></select>');
 
-    //clear contents=
-    $('#post-type-select').empty();
-
-    if (data.length > 1) {
-      $formGroup.append('<select id="post-type-select">' +
-        '<option class=\'placeholder\' value="0" selected>Select A Post Type</option></select>');
-
-      //set contents
-      $.each(data, function (i, pType) {
-        $('#post-type-select').append('<option value="' + pType.name + '">' + pType.name + '</option>');
+    //if only one or fewer options, no need for select
+    if (data.length >= 1) {
+      $.each(data, function(key, pType){
+        $('#post-type-select').append('<option value="' + pType.name + '" ' + ((data.length == 1) ? 'selected':'') + '>' + pType.name + '</option>');
       });
 
-      $('#post-type-select').off('change').on('change', getPosts);
-      if (data.length === 1) {
-        $('#post-type-select option[value="' + data[0].name + '"]').attr('selected', 'selected');
-        $('#post-type-select').trigger('change');
+      if (data.length > 1) {
+        //present and set triggers
+        $('#post-type-select').removeClass('is-hidden');
+        $('#post-type-select').off('change').on('change', getPosts);
       }
     }
+
+    getTaxonomyTypes();
   };
+
+  //working here
 
   /** Taxonomy Management **/
   const getTaxonomyTypes = function () {
-    //console.log('getTaxonomyTypes');
-
     $.get(TAX_AJAX.url, {
-      action: 'tax_shortcode_taxonomy',
+      action: 'tax_shortcode_taxonomy_type',
       _wpnonce: TAX_AJAX.nonce,
       data: {
-        'taxId': TAXONOMIES.split(','),
-        'postId': POSTTYPE
+        'taxonomyTypes': TAXONOMYTYPES,
+        'postTypes': POSTTYPES
       }
     }, function (response) {
       if (response.success === true) {
+        console.log(response.data);
         $.each(response.data, function (i, tType) {
           getTaxonomies(tType);
         });
@@ -90,18 +76,20 @@
     });
   };
 
+  /*
+   * don't set events in this function, instead getTaxonomyTypes will call set events after
+   */
   const getTaxonomies = function (tType) {
-    //console.log('getTaxonomies');
-
     $.get(TAX_AJAX.url, {
       action: 'tax_shortcode_taxonomy',
       _wpnonce: TAX_AJAX.nonce,
       data: {
-        'isTax': true,
         'taxType': tType.name
       }
     }, function (response) {
       if (response.success === true) {
+        console.log(response.data);
+
         if (response.data.length > 1) {
           $formGroup.append('<div class="col-md-3" style="margin-top: 25px;"><select id="tax-select-' + tType.id + '" ' +
             'class="tax-select" style="' + ((DARKMODE !== 0) ? 'color: white; border-color: white;':'') + '">' +
@@ -121,21 +109,10 @@
         toastr.error(response.message);
       }
     });
-
-    setEvents();
   };
-
-  const setEvents = function () {
-    //todo set grab post functions here
-    //console.log('setEvents');
-
-    getPosts();
-  }
 
   /** Post Building Management **/
   const getPosts = function () {
-    //console.log('getPosts');
-
     $.get(TAX_AJAX.url, {
       action: 'tax_shortcode_posts',
       _wpnonce: TAX_AJAX.nonce,
@@ -158,8 +135,6 @@
   };
 
   const buildPosts = function (posts) {
-    //console.log('buildPosts');
-
     $bodyGroup.empty();
     if (posts.length < 1) {
       $bodyGroup.append("No posts found.");

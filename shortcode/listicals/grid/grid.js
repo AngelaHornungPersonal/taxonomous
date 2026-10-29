@@ -1,6 +1,12 @@
 (function ($) {
   let $formGroup, $bodyGroup;
 
+  /*
+   * if post types are defined, then we don't reach beyond the provided array
+   * if taxonomy types are defined, then we don't reach beyond the provided array
+   * post type(s) if any and taxonomies if any will be sent to grab posts
+   */
+
   const init = function () {
     $formGroup = $('#form-group');
     $bodyGroup = $('#body-group');
@@ -34,8 +40,8 @@
   };
 
   const postTypeInit = function (data) {
-    $formGroup.append('<select id="post-type-select" class="is-hidden">' +
-      '<option class=\'placeholder\' value="0" selected>Select A Post Type</option></select>');
+    $formGroup.append('<div class="col-md-3" style="margin-top: 25px;"><select id="post-type-select" class="is-hidden">' +
+      '<option class=\'placeholder\' value="0" selected>Select A Post Type</option></select></div>');
 
     //if only one or fewer options, no need for select
     if (data.length >= 1) {
@@ -66,7 +72,6 @@
       }
     }, function (response) {
       if (response.success === true) {
-        console.log(response.data);
         $.each(response.data, function (i, tType) {
           getTaxonomies(tType);
         });
@@ -76,9 +81,6 @@
     });
   };
 
-  /*
-   * don't set events in this function, instead getTaxonomyTypes will call set events after
-   */
   const getTaxonomies = function (tType) {
     $.get(TAX_AJAX.url, {
       action: 'tax_shortcode_taxonomy',
@@ -92,7 +94,7 @@
 
         if (response.data.length > 1) {
           $formGroup.append('<div class="col-md-3" style="margin-top: 25px;"><select id="tax-select-' + tType.id + '" ' +
-            'class="tax-select" style="' + ((DARKMODE !== 0) ? 'color: white; border-color: white;':'') + '">' +
+            'class="tax-select" style="' + ((DARKMODE !== 0) ? 'color: black;':'color: white; border-color: white;') + '">' +
             '<option class="placeholder" value="0" selected>Select ' + tType.name + '</option></select></div>');
         }
 
@@ -117,7 +119,17 @@
       action: 'tax_shortcode_posts',
       _wpnonce: TAX_AJAX.nonce,
       data: {
-        isPost: true,
+        /*
+         * $(this).val() when called on a select returns the selected option
+         *
+         * if no taxonomy selected, 0 is ignored, meaning posts of all taxonomies
+         * of taxonomy type associated will return
+         *
+         * if no post type selected, 0 is ignored, meaning all posts of all post
+         * types are returned
+         */
+
+        //todo return TAXONOMYTYPES & POSTTYPES constants if no options selected
         taxonomyId: $('.tax-select').map(function() {
           return (($(this).val() !== '0') ? $(this).val():0);
         }).get(),

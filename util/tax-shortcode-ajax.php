@@ -2,18 +2,11 @@
 
 namespace taxonomous\util;
 
+use Exception;
 use stdClass;
 
-/*
- * todo
- * 1.) Separate post & taxonomy type functions
- * 2.) Rewrite methods for efficiency (aka clean up your previous slop)
- *
- * get posts is the remaining function which needs to be rewritten, plus some javascript on grid.js
- */
-
 /**
- * @throws \Exception (good)
+ * @throws Exception (good)
  */
 function wp_ajax_tax_shortcode_post_types(): void
 {
@@ -25,7 +18,7 @@ function wp_ajax_tax_shortcode_post_types(): void
     try {
         if ($_SERVER['REQUEST_METHOD'] == 'GET') {
             if (!isset($_GET['data']['postTypes'])) {
-                throw new \Exception("Invalid Arguments", 422);
+                throw new Exception("Invalid Arguments", 422);
             }
 
             $conditional = (intval($_GET['data']['postTypes']) !== 0) ? ' WHERE id in (' . sanitize_text_field($_GET['data']['postTypes']) . ')' : '';
@@ -36,9 +29,9 @@ function wp_ajax_tax_shortcode_post_types(): void
             $response->code = 200;
             $response->message = "Post Types Acquired";
         } else {
-            throw new \Exception('Invalid Request', 400);
+            throw new Exception('Invalid Request', 400);
         }
-    } catch (\Exception $e) {
+    } catch (Exception $e) {
         $response->success = false;
         $response->code = $e->getCode();
         $response->message = $e->getMessage();
@@ -48,7 +41,7 @@ function wp_ajax_tax_shortcode_post_types(): void
 }
 
 /**
- * @throws \Exception (re-work)
+ * @throws Exception (re-work)
  */
 function wp_ajax_tax_shortcode_posts(): void
 {
@@ -59,9 +52,15 @@ function wp_ajax_tax_shortcode_posts(): void
 
     try {
         if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-            //postTypes & taxonomyTypes can be a list or 0
+            //todo santization
 
-            //make sure taxonomy types & post types are associated
+            //postTypes & taxonomies can be a list or 0
+            $postTypes = $wpdb->get_results($wpdb->prepare("SELECT name FROM " . TAX_DB_PREFIX . TAX_POST_TYPE_TABLE_NAME
+                . ((intval($_GET['data']['postTypes']) !== 0 ) ? ' WHERE id in (' . $_GET['data']['postType'] . ')' : '')));
+
+            /*the ids you're receiving in $_GET are from term_taxonomy table, meaning grab from term_relationships via term_taxonomy_id and
+            the object_id is the post*/
+            $taxonomies = $wpdb->get_results($wpdb->prepare(""))
 
             //grab posts with association which occur at least x times
 
@@ -74,9 +73,9 @@ function wp_ajax_tax_shortcode_posts(): void
             $response->data = $posts;
             $response->message = 'Post Types Acquired';
         } else {
-            throw new \Exception("Invalid Request", 400);
+            throw new Exception("Invalid Request", 400);
         }
-    } catch (\Exception $e) {
+    } catch (Exception $e) {
         $response->success = false;
         $response->code = $e->getCode();
         $response->message = $e->getMessage();
@@ -85,7 +84,7 @@ function wp_ajax_tax_shortcode_posts(): void
 }
 
 /**
- * @throws \Exception (good)
+ * @throws Exception (good)
  */
 function wp_ajax_tax_shortcode_taxonomy_type(): void
 {
@@ -97,24 +96,24 @@ function wp_ajax_tax_shortcode_taxonomy_type(): void
     try {
         if ($_SERVER['REQUEST_METHOD'] == 'GET') {
             if (!isset($_GET['data']['postTypes']) || !isset($_GET['data']['taxonomyTypes'])) {
-                throw new \Exception("Invalid Arguments", 422);
+                throw new Exception("Invalid Arguments", 422);
             }
 
             //if postType, then and postType if not return nothing
             $conditional = ((intval($_GET['data']['postTypes']) !== 0) ? ' AND R.post_type_id IN (' . $_GET['data']['postTypes'] . ')' : '') .
                 //if taxType, then and taxType, if not return nothing
-                ((intval($_GET['data']['taxonomyTypes']) !== 0) ? ' AND R.taxonomy_id IN (' . $_GET['data']['taxonomyTypes'] . ')' : '');
+                ((intval($_GET['data']['taxonomyTypes']) !== 0) ? ' AND R.taxonomy_type_id IN (' . $_GET['data']['taxonomyTypes'] . ')' : '');
 
-            $data = $wpdb->get_results($wpdb->prepare("SELECT DISTINCT T.id, name FROM " . TAX_DB_PREFIX . TAX_RELATIONSHIP_TABLE_NAME
-                . " AS R LEFT JOIN " . TAX_DB_PREFIX . TAX_TAXONOMY_TYPE_TABLE_NAME . " AS T ON R.taxonomy_id = T.id WHERE R.associated=1 AND T.active=1 " . $conditional));
+            $data = $wpdb->get_results($wpdb->prepare("SELECT DISTINCT T.id, T.name FROM " . TAX_DB_PREFIX . TAX_RELATIONSHIP_TABLE_NAME
+                . " AS R LEFT JOIN " . TAX_DB_PREFIX . TAX_TAXONOMY_TYPE_TABLE_NAME . " AS T ON R.taxonomy_type_id = T.id WHERE R.associated=1 AND T.active=1 " . $conditional));
 
             $response->success = true;
             $response->message = "Got Taxonomy Types";
             $response->data = $data;
         } else {
-            throw new \Exception("Invalid Request", 400);
+            throw new Exception("Invalid Request", 400);
         }
-    } catch (\Exception $e) {
+    } catch (Exception $e) {
         $response->success = false;
         $response->code = $e->getCode();
         $response->message = $e->getMessage();
@@ -124,7 +123,7 @@ function wp_ajax_tax_shortcode_taxonomy_type(): void
 }
 
 /**
- * @throws \Exception (good)
+ * @throws Exception (good)
  */
 function wp_ajax_tax_shortcode_taxonomy(): void
 {
@@ -136,7 +135,7 @@ function wp_ajax_tax_shortcode_taxonomy(): void
     try {
         if ($_SERVER['REQUEST_METHOD'] === 'GET') {
             if (!isset($_GET['data']['taxType'])) {
-                throw new \Exception('Invalid Arguments', 422);
+                throw new Exception('Invalid Arguments', 422);
             }
 
             $taxonomies = $wpdb->get_results("SELECT * FROM " . $wpdb->prefix . "term_taxonomy" . " RIGHT JOIN " . $wpdb->prefix . "terms" .
@@ -147,7 +146,7 @@ function wp_ajax_tax_shortcode_taxonomy(): void
             $response->message = 'Custom Taxonomies Acquired!';
             $response->data = $taxonomies;
         } else {
-            throw new \Exception("Invalid Request", 400);
+            throw new Exception("Invalid Request", 400);
         }
     } catch (Exception $e) {
         $response->success = false;

@@ -90,8 +90,6 @@
       }
     }, function (response) {
       if (response.success === true) {
-        console.log(response.data);
-
         if (response.data.length > 1) {
           $formGroup.append('<div class="col-md-3" style="margin-top: 25px;"><select id="tax-select-' + tType.id + '" ' +
             'class="tax-select" style="' + ((DARKMODE !== 0) ? 'color: black;':'color: white; border-color: white;') + '">' +
@@ -115,6 +113,10 @@
 
   /** Post Building Management **/
   const getPosts = function () {
+    $('#post-type-select').map(function() {
+      console.log(($(this).val() !== '0') ? $(this).val():0);
+    }).get();
+
     $.get(TAX_AJAX.url, {
       action: 'tax_shortcode_posts',
       _wpnonce: TAX_AJAX.nonce,
@@ -130,11 +132,11 @@
          */
 
         //todo return TAXONOMYTYPES & POSTTYPES constants if no options selected
-        taxonomyId: $('.tax-select').map(function() {
+        taxonomies: $('.tax-select').map(function() {
           return (($(this).val() !== '0') ? $(this).val():0);
         }).get(),
-        postType: $('.post-select').map(function() {
-          return (($(this).val() !== '0') ? $(this).val():POSTTYPES);
+        postType: $('#post-type-select').map(function() {
+          return (($(this).val() !== '0') ? $(this).val():'');
         }).get(),
       }
     }, function (response) {

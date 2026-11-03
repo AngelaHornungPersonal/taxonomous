@@ -52,21 +52,40 @@ function wp_ajax_tax_shortcode_posts(): void
 
     try {
         if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-            //todo santization
+            if (!isset($_GET['data']['postType']) || !isset($_GET['data']['taxonomies'])) {
+                throw new \Exception('Invalid Arguments', 422);
+            }
 
-            //postTypes & taxonomies can be a list or 0
-            $postTypes = $wpdb->get_results($wpdb->prepare("SELECT name FROM " . TAX_DB_PREFIX . TAX_POST_TYPE_TABLE_NAME
-                . ((intval($_GET['data']['postTypes']) !== 0 ) ? ' WHERE id in (' . $_GET['data']['postType'] . ')' : '')));
+            //sanitize & conditionals
+            /* If a post type is provided, we go with that, if none is provided, then we limit ourselves
+             * only to the tax_custom_post_types table
+             *
+             * todo Throwing fatal error
+             */
+            $postType = (mb_strlen(sanitize_text_field($_GET['data']['postType'][0])) > 0) ?
+                ' AND p.post_type=' . sanitize_text_field($_GET['data']['postType'][0]) . ' ':
+                ' AND p.post_type IN (' . implode(',',
+                    $wpdb->get_results($wpdb->prepare("SELECT name FROM " . TAX_DB_PREFIX . TAX_POST_TYPE_TABLE_NAME)) . ')');
 
-            /*the ids you're receiving in $_GET are from term_taxonomy table, meaning grab from term_relationships via term_taxonomy_id and
-            the object_id is the post*/
-            $taxonomies = $wpdb->get_results($wpdb->prepare(""))
+            /* We first sanitize the array values using map_deep to assign intval to each value
+             * Using array filter, we remove 0s (no callback defaults by removing bool false values)
+             * Then if the array still has values, we may set up a conditional, sanitizing and removing 0s again
+             */
+            $taxonomies = (sizeof(array_filter($_GET['data']['taxonomies'])) > 0) ?
+                ' AND r.term_taxonomy_id in (' .
+                implode(',',array_filter(map_deep($_GET['data']['taxonomies'], 'intval')))
+                . ') ' :'';
 
-            //grab posts with association which occur at least x times
+            /* Taxonomy IDs are from term_taxonomy, meaning we can use term_relationships whose object_id is the post
+             * If Taxonomies are 0, then grab all of post type, if post type is also 0 then grab everything from our custom post type table
+             */
+            $posts = $wpdb->get_results($wpdb->prepare("SELECT * FROM " . $wpdb->prefix . 'term_relationships AS r LEFT JOIN '
+                . $wpdb->prefix . 'posts AS p WHERE object_id=ID ' . $postType . $taxonomies));
 
-            //grab post meta
+            //grab meta data and ensure if multiple taxonomies then multiple associations
+            /*foreach ($posts as $post) {
 
-            $posts = [];
+            }*/
 
             $response->success = true;
             $response->code = 200;

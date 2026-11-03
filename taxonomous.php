@@ -10,14 +10,7 @@
 
 namespace taxonomous;
 
-//load classes and configs (namespace not required since we're calling via their literal directory
-/*use function taxonomous\util\tax_activate_db;
-use function taxonomous\util\wp_ajax_tax_post_types;
-use function taxonomous\util\wp_ajax_tax_relationships;
-use function taxonomous\util\wp_ajax_tax_shortcode_posts;
-use function taxonomous\util\wp_ajax_tax_shortcode_taxonomy;
-use function taxonomous\util\wp_ajax_tax_shortcode_taxonomy_type;
-use function taxonomous\util\wp_ajax_tax_taxonomy_types;*/
+use Exception;
 
 require_once(dirname(__FILE__) . DIRECTORY_SEPARATOR . 'taxonomousConfig.php');
 require_once(TAX_UTIL_DIR_PATH . DIRECTORY_SEPARATOR . 'tax-db.php');

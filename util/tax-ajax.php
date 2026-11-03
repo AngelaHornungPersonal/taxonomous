@@ -260,9 +260,10 @@ function get_tax_taxonomy_post_types(int $id)
     try {
         $data = [];
 
-        foreach ($wpdb->get_results("SELECT name FROM " . TAX_DB_PREFIX . TAX_RELATIONSHIP_TABLE_NAME . " RIGHT JOIN " . TAX_DB_PREFIX . TAX_POST_TYPE_TABLE_NAME . " on " .
-            TAX_DB_PREFIX . TAX_RELATIONSHIP_TABLE_NAME . ".post_type_id = " . TAX_DB_PREFIX . TAX_POST_TYPE_TABLE_NAME . ".ID WHERE " . TAX_DB_PREFIX . TAX_RELATIONSHIP_TABLE_NAME . ".taxonomy_id = " . $id . " AND associated=1") as $post) {
-            array_push($data, mb_strtolower($post->name));
+        foreach ($wpdb->get_results($wpdb->prepare("SELECT name FROM " . TAX_DB_PREFIX . TAX_RELATIONSHIP_TABLE_NAME
+        . " AS r RIGHT JOIN " . TAX_DB_PREFIX . TAX_POST_TYPE_TABLE_NAME . " AS p ON r.post_type_id=p.id WHERE r.taxonomy_type_id = " . intval($id)
+        . " AND r.associated=1")) as $postType) {
+            array_push($data, mb_strtolower($postType->name));
         }
 
         return $data;

@@ -56,31 +56,23 @@ function wp_ajax_tax_shortcode_posts(): void
                 throw new \Exception('Invalid Arguments', 422);
             }
 
-            //sanitize & conditionals
-            /* If a post type is provided, we go with that, if none is provided, then we limit ourselves
-             * only to the tax_custom_post_types table
-             *
-             * todo Throwing fatal error
-             */
-            $postType = (mb_strlen(sanitize_text_field($_GET['data']['postType'][0])) > 0) ?
-                ' AND p.post_type=' . sanitize_text_field($_GET['data']['postType'][0]) . ' ':
-                ' AND p.post_type IN (' . implode(',',
-                    $wpdb->get_results($wpdb->prepare("SELECT name FROM " . TAX_DB_PREFIX . TAX_POST_TYPE_TABLE_NAME)) . ')');
+            /* If no post type is defined by the shortcode, we grab all custom post types from the table
+             * If no post types are defined in the table, then there is nothing for us to grab, so who cares */
+            $postTypes = $wpdb->get_results($wpdb->prepare("SELECT name FROM " . TAX_DB_PREFIX . TAX_POST_TYPE_TABLE_NAME .
+                    ((intval($_GET['data']['postType']) > 0) ? " WHERE id IN (" . $_GET['data']['postType'] . ")" : "")));
+            $pConditional = (sizeof($postTypes) > 0) ? " WHERE p.post_type IN ('" . strtolower(implode("', '",
+                    array_column($postTypes, 'name'))) . "') AND " : '';
 
-            /* We first sanitize the array values using map_deep to assign intval to each value
-             * Using array filter, we remove 0s (no callback defaults by removing bool false values)
-             * Then if the array still has values, we may set up a conditional, sanitizing and removing 0s again
-             */
-            $taxonomies = (sizeof(array_filter($_GET['data']['taxonomies'])) > 0) ?
-                ' AND r.term_taxonomy_id in (' .
-                implode(',',array_filter(map_deep($_GET['data']['taxonomies'], 'intval')))
-                . ') ' :'';
+            $tConditional = ((strlen($pConditional) > 0) ? "" : " WHERE ") . ((intval($_GET['data']['taxonomies']) > 0) ? " r.term_taxonomy_id IN (" . $_GET['data']['taxonomies'] . ") " : "");
 
             /* Taxonomy IDs are from term_taxonomy, meaning we can use term_relationships whose object_id is the post
-             * If Taxonomies are 0, then grab all of post type, if post type is also 0 then grab everything from our custom post type table
-             */
+             * If Taxonomies are 0, then grab all post type, if post type is also 0 then grab everything from our custom post type table */
             $posts = $wpdb->get_results($wpdb->prepare("SELECT * FROM " . $wpdb->prefix . 'term_relationships AS r LEFT JOIN '
-                . $wpdb->prefix . 'posts AS p WHERE object_id=ID ' . $postType . $taxonomies));
+                . $wpdb->prefix . 'posts AS p ON r.object_id=p.ID ' . $pConditional . $tConditional));
+
+            /* $pConditional & $tConditional work correctly
+             * Now we must ensure proper post taxonomy association (aka if 3 taxonomies selected, it appears 3 times)
+             * Then grab meta data and return to client */
 
             //grab meta data and ensure if multiple taxonomies then multiple associations
             /*foreach ($posts as $post) {

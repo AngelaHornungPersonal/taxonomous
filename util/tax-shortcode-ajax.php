@@ -52,36 +52,42 @@ function wp_ajax_tax_shortcode_posts(): void
 
     try {
         if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-            if (!isset($_GET['data']['postType']) || !isset($_GET['data']['taxonomies'])) {
-                throw new \Exception('Invalid Arguments', 422);
+            if (!isset($_GET['data']['taxonomies']) || !isset($_GET['data']['tTypes']) || !isset($_GET['data']['posts'])) {
+                throw new \Exception(422, "Invalid Arguments");
             }
 
-            /* If no post type is defined by the shortcode, we grab all custom post types from the table
-             * If no post types are defined in the table, then there is nothing for us to grab, so who cares */
+            /* No selected posts will load in all custom post types
+             * No selected taxonomies will rely on post types to filter content
+             * -> post types filter incoming taxonomy types
+             * todo set up function which removes terms from posts if a taxonomy type relationship is broken
+            */
+
+            $content = [];
+
+            //post conditional
             $postTypes = $wpdb->get_results($wpdb->prepare("SELECT name FROM " . TAX_DB_PREFIX . TAX_POST_TYPE_TABLE_NAME .
-                    ((intval($_GET['data']['postType']) > 0) ? " WHERE id IN (" . $_GET['data']['postType'] . ")" : "")));
-            $pConditional = (sizeof($postTypes) > 0) ? " WHERE p.post_type IN ('" . strtolower(implode("', '",
-                    array_column($postTypes, 'name'))) . "') AND " : '';
+                ((intval($_GET['data']['posts']) > 0) ? " WHERE id IN (" . $_GET['data']['posts'] . ")" : "")));
+            $pConditional = (sizeof($postTypes) > 0) ? " p.post_type IN ('" . strtolower(implode("', '",
+                    array_column($postTypes, 'name'))) . "')" : '';
 
-            $tConditional = ((strlen($pConditional) > 0) ? "" : " WHERE ") . ((intval($_GET['data']['taxonomies']) > 0) ? " r.term_taxonomy_id IN (" . $_GET['data']['taxonomies'] . ") " : "");
+            //taxonomy conditional
+            $termTaxonomyIds = $wpdb->get_results($wpdb->prepare("SELECT term_taxonomy_id FROM " .
+                $wpdb->prefix . "term_taxonomy WHERE term_id IN (" . $_GET['data']['taxonomies'] . ")"));
+            $tConditional = ((sizeOf($termTaxonomyIds) > 0 && $_GET['data']['tTypes'] !== 'true') ? ((strlen($pConditional) > 0) ? " AND " : " WHERE ") . "r.term_taxonomy_id IN (" . implode("', '",
+                    array_column($termTaxonomyIds, 'term_taxonomy_id')) . ")" : "");
 
-            /* Taxonomy IDs are from term_taxonomy, meaning we can use term_relationships whose object_id is the post
-             * If Taxonomies are 0, then grab all post type, if post type is also 0 then grab everything from our custom post type table */
+            //grab posts
             $posts = $wpdb->get_results($wpdb->prepare("SELECT * FROM " . $wpdb->prefix . 'term_relationships AS r LEFT JOIN '
                 . $wpdb->prefix . 'posts AS p ON r.object_id=p.ID ' . $pConditional . $tConditional));
 
-            /* $pConditional & $tConditional work correctly
-             * Now we must ensure proper post taxonomy association (aka if 3 taxonomies selected, it appears 3 times)
-             * Then grab meta data and return to client */
-
-            //grab meta data and ensure if multiple taxonomies then multiple associations
-            /*foreach ($posts as $post) {
-
-            }*/
+            foreach ($posts as $post) {
+                //ensure if types not passed proper term association quantity
+                //grab meta-data (guid, thumbnail, etc)
+            }
 
             $response->success = true;
             $response->code = 200;
-            $response->data = $posts;
+            $response->data = $content;
             $response->message = 'Post Types Acquired';
         } else {
             throw new Exception("Invalid Request", 400);

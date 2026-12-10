@@ -13,6 +13,7 @@ wp_localize_script('tax-grid-js', 'TAX_AJAX', [
         </div>
         <div class="form-group row" id="form-group">
             <!-- dynamically generated & behaviors applied -->
+            <p>This is a test change</p>
         </div>
     </div>
 </div>

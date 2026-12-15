@@ -10,7 +10,9 @@
 
 namespace taxonomous;
 
-//test commit comment
+/*
+ * Doesn't appear git is figuring out these changes.
+ */
 use Exception;
 
 require_once(dirname(__FILE__) . DIRECTORY_SEPARATOR . 'taxonomousConfig.php');

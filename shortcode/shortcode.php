@@ -1,5 +1,4 @@
 <?php
-//todo, determine if we can consolidate the taxonomy & post logic into shorcode.php & shortcode.js
 
 /**
  * $atts array breakdown

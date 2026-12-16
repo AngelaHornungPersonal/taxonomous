@@ -144,8 +144,6 @@
     /* No selected posts will load in all custom post types
      * No selected taxonomies will rely on post types to filter content
      * -> post types filter incoming taxonomy types
-     * todo set up function which removes terms from posts if a taxonomy type relationship is broken
-     * todo set up taxonomy type filtering based on post type
      */
 
     //none selected, grab set types, if 0 server grabs all custom registered types
@@ -168,7 +166,8 @@
       }
     }, function (response) {
       if (response.success === true) {
-        //buildPosts(response.data);
+        console.log(response.data);
+        buildPosts(response.data);
       } else {
         toastr.error(response.message);
       }
@@ -176,12 +175,18 @@
   };
 
   const buildPosts = function (posts) {
+    $.each(posts, function(key, post){
+      console.log(post);
+    });
+  }
+
+  /*const buildPosts = function (posts) {
     $bodyGroup.empty();
     if (posts.length < 1) {
       $bodyGroup.append('No posts found.');
     } else {
       $.each(posts, function (i, post) {
-        if (post[1].length >= 1) {
+        console.log(post);
           $bodyGroup.append(
             '<div class="col-md-3" style="margin-top: 25px;">' +
             '<div style="text-align: center;">' +
@@ -192,12 +197,11 @@
               'color: white;' : 'color: black;') + ' text-align: center;">' + post[0][0].post_title + '</h3></a>' +
             '</div>'
           );
-        }
       });
     }
 
     $('#posts-loader').fadeOut(200);
-  };
+  };*/
 
   $(document).ready(init);
 })(jQuery);

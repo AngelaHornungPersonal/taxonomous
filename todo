@@ -1,0 +1,3 @@
+1.) todo set up function which removes terms from posts if a taxonomy type relationship is broken to avoid no longer associated results from appearing (tax-ajax.php)
+2.) todo, consolidate js logic into shortcode.js and so that all views rely on the same code, aka no duplicates
+3.) todo, determine how to break up post loading/building in grid.js as to avoid site crashes for large portfolios (aka think Amazon and its pagination)

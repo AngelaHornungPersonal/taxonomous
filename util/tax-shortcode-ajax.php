@@ -58,16 +58,13 @@ function wp_ajax_tax_shortcode_posts(): void
 
             /* No selected posts will load in all custom post types
              * No selected taxonomies will rely on post types to filter content
-             * -> post types filter incoming taxonomy types
-             * todo set up function which removes terms from posts if a taxonomy type relationship is broken
+             * No registered post types or taxonomies will load EVERYTHING MEWHAHAHA
             */
-
-            $content = [];
 
             //post conditional
             $postTypes = $wpdb->get_results($wpdb->prepare("SELECT name FROM " . TAX_DB_PREFIX . TAX_POST_TYPE_TABLE_NAME .
                 ((intval($_GET['data']['posts']) > 0) ? " WHERE id IN (" . $_GET['data']['posts'] . ")" : "")));
-            $pConditional = (sizeof($postTypes) > 0) ? " p.post_type IN ('" . strtolower(implode("', '",
+            $pConditional = (sizeof($postTypes) > 0) ? " WHERE p.post_type IN ('" . strtolower(implode("', '",
                     array_column($postTypes, 'name'))) . "')" : '';
 
             //taxonomy conditional
@@ -76,18 +73,29 @@ function wp_ajax_tax_shortcode_posts(): void
             $tConditional = ((sizeOf($termTaxonomyIds) > 0 && $_GET['data']['tTypes'] !== 'true') ? ((strlen($pConditional) > 0) ? " AND " : " WHERE ") . "r.term_taxonomy_id IN (" . implode("', '",
                     array_column($termTaxonomyIds, 'term_taxonomy_id')) . ")" : "");
 
-            //grab posts
-            $posts = $wpdb->get_results($wpdb->prepare("SELECT * FROM " . $wpdb->prefix . 'term_relationships AS r LEFT JOIN '
-                . $wpdb->prefix . 'posts AS p ON r.object_id=p.ID ' . $pConditional . $tConditional));
+            /* grab posts
+             * This concept was taught to me via a local open source LLM and implemented by my human hands & feeble mind.
+             * To ensure a post has association with all taxonomies, the count in which it appears should be equal or exceed
+             * the quantity of selected taxonomies from the user. Group by ID and then count(ID) accomplishes this objective.
+             */
+            $postIds = $wpdb->get_results($wpdb->prepare("SELECT ID FROM " . $wpdb->prefix . 'term_relationships AS r RIGHT JOIN '
+                . $wpdb->prefix . 'posts AS p ON r.object_id=p.ID ' . $pConditional . $tConditional . " GROUP BY ID HAVING COUNT(ID) >= " . count($termTaxonomyIds)));
 
-            foreach ($posts as $post) {
-                //ensure if types not passed proper term association quantity
-                //grab meta-data (guid, thumbnail, etc)
+            $posts = [];
+            foreach($postIds as $postId) {
+                $post = $wpdb->get_results($wpdb->prepare("SELECT p.post_content, p.post_title, p.guid, p.menu_order, m.meta_value FROM " . $wpdb->prefix . "posts AS p" .
+                    " RIGHT JOIN " . $wpdb->prefix . "postmeta AS m ON p.ID=m.post_id WHERE p.ID=%d AND m.meta_key=%s", intval($postId->ID), '_thumbnail_id'));
+
+                //only add if post and thumbnail ID return
+                if (sizeOf($post) > 0) {
+                    $posts[$postId->ID] = $post;
+                    $posts[$postId->ID]['thumbnail'] = $wpdb->get_results($wpdb->prepare("SELECT guid FROM " . $wpdb->prefix . "posts WHERE ID=%d", intval($posts[$postId->ID][0]->meta_value)));
+                }
             }
 
             $response->success = true;
             $response->code = 200;
-            $response->data = $content;
+            $response->data = $posts;
             $response->message = 'Post Types Acquired';
         } else {
             throw new Exception("Invalid Request", 400);
